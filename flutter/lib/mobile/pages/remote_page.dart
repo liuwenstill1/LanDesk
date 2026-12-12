@@ -23,6 +23,7 @@ import '../../models/model.dart';
 import '../../models/platform_model.dart';
 import '../../models/shortcut_model.dart';
 import '../../utils/image.dart';
+import '../keyboard/landesk_keyboard_dock.dart';
 import '../widgets/dialog.dart';
 import '../widgets/custom_scale_widget.dart';
 
@@ -102,6 +103,8 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   late final StreamSubscription<bool> keyboardSubscription;
   final FocusNode _mobileFocusNode = FocusNode();
   final FocusNode _physicalFocusNode = FocusNode();
+  final GlobalKey<LanDeskKeyboardDockState> _keyboardDockKey =
+      GlobalKey<LanDeskKeyboardDockState>();
   var _showEdit = false; // use soft keyboard
 
   Worker? _waylandKeyboardGateWorker;
@@ -290,6 +293,10 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
       if (gFFI.chatModel.chatWindowOverlayEntry == null &&
           gFFI.ffiModel.pi.version.isNotEmpty) {
         gFFI.invokeMethod("enable_soft_keyboard", false);
+        if (_showEdit) {
+          _showEdit = false;
+          _keyboardDockKey.currentState?.releaseAllModifiers();
+        }
       }
 
       // Workaround for iOS: physical keyboard input fails after virtual keyboard is hidden
@@ -310,14 +317,18 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
       _iosKeyboardWorkaroundTimer?.cancel();
       _iosKeyboardWorkaroundTimer = null;
       _timer?.cancel();
-      _timer = Timer(kMobileDelaySoftKeyboardFocus, () {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
-            overlays: SystemUiOverlay.values);
-        _mobileFocusNode.requestFocus();
-      });
+      if (_showEdit) {
+        _timer = Timer(kMobileDelaySoftKeyboardFocus, () {
+          if (!mounted || !_showEdit) return;
+          SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
+              overlays: SystemUiOverlay.values);
+        });
+      }
     }
     // update for Scaffold
-    setState(() {});
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   void _handleIOSSoftKeyboardInput(String newValue) {
@@ -464,35 +475,39 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   void _openKeyboardUnlocked() {
     inputModel.keyboardInputAllowed = true;
     gFFI.invokeMethod("enable_soft_keyboard", true);
-    // destroy first, so that our _value trick can work
-    _value = initText;
-    _textController.text = _value;
-    setState(() => _showEdit = false);
     _timer?.cancel();
-    _timer = Timer(kMobileDelaySoftKeyboard, () {
-      // show now, and sleep a while to requestFocus to
-      // make sure edit ready, so that keyboard won't show/hide/show/hide happen
-      setState(() => _showEdit = true);
-      _timer?.cancel();
-      _timer = Timer(kMobileDelaySoftKeyboardFocus, () {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
-            overlays: SystemUiOverlay.values);
-        _mobileFocusNode.requestFocus();
-      });
+    setState(() => _showEdit = true);
+    _timer = Timer(kMobileDelaySoftKeyboardFocus, () {
+      if (!mounted || !_showEdit) return;
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
+          overlays: SystemUiOverlay.values);
+      _keyboardDockKey.currentState?.requestInputFocus();
     });
   }
 
-  Widget _bottomWidget() => _showGestureHelp
-      ? getGestureHelp()
-      : (_showBar && gFFI.ffiModel.pi.displays.isNotEmpty
-          ? getBottomAppBar()
-          : Offstage());
+  void _closeKeyboard() {
+    _timer?.cancel();
+    setState(() => _showEdit = false);
+    _keyboardDockKey.currentState?.releaseAllModifiers();
+    gFFI.invokeMethod("enable_soft_keyboard", false);
+    FocusScope.of(context).unfocus();
+    _physicalFocusNode.requestFocus();
+  }
+
+  Widget _bottomWidget() => _showEdit
+      ? Offstage()
+      : (_showGestureHelp
+          ? getGestureHelp()
+          : (_showBar && gFFI.ffiModel.pi.displays.isNotEmpty
+              ? getBottomAppBar()
+              : Offstage()));
 
   @override
   Widget build(BuildContext context) {
     final keyboardIsVisible =
         keyboardVisibilityController.isVisible && _showEdit;
-    final showActionButton = !_showBar || keyboardIsVisible || _showGestureHelp;
+    final showActionButton =
+        !_showEdit && (!_showBar || _showGestureHelp);
 
     return WillPopScope(
       onWillPop: () async {
@@ -518,10 +533,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
                   onPressed: () {
                     setState(() {
                       if (keyboardIsVisible) {
-                        _showEdit = false;
-                        gFFI.invokeMethod("enable_soft_keyboard", false);
-                        _mobileFocusNode.unfocus();
-                        _physicalFocusNode.requestFocus();
+                        _closeKeyboard();
                       } else if (_showGestureHelp) {
                         _showGestureHelp = false;
                       } else {
@@ -722,10 +734,20 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
         Obx(() {
           final chatKeyboardRequested =
               gFFI.chatModel.softKeyboardRequested.value;
-          return KeyHelpTools(
-              keyboardIsVisible: keyboardVisibilityController.isVisible &&
-                  (_showEdit || chatKeyboardRequested),
-              showGestureHelp: _showGestureHelp);
+          final keyboardVisible = keyboardVisibilityController.isVisible &&
+              (_showEdit || chatKeyboardRequested);
+          return LanDeskKeyboardDock(
+            key: _keyboardDockKey,
+            sessionId: sessionId,
+            showInputBar: _showEdit,
+            keyboardVisible: keyboardVisible,
+            forceShowToolbar: _showGestureHelp,
+            onCloseKeyboard: _closeKeyboard,
+            onRequestOpenKeyboard: openKeyboard,
+            onOverlayChanged: (rect, height, isKbVisible) {
+              gFFI.cursorModel.setBottomOverlay(rect, height, isKbVisible);
+            },
+          );
         }),
         if (showCursorPaint) CursorPaint(widget.id),
         if (gFFI.ffiModel.touchMode)
@@ -744,36 +766,6 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
               top: 10,
               right: 10,
               child: QualityMonitor(gFFI.qualityMonitorModel),
-            ),
-            SizedBox(
-              width: 0,
-              height: 0,
-              child: !_showEdit
-                  ? Container()
-                  : TextFormField(
-                      textInputAction: TextInputAction.newline,
-                      autocorrect: false,
-                      // Flutter 3.16.9 Android.
-                      // `enableSuggestions` causes secure keyboard to be shown.
-                      // https://github.com/flutter/flutter/issues/139143
-                      // https://github.com/flutter/flutter/issues/146540
-                      // enableSuggestions: false,
-                      autofocus: true,
-                      focusNode: _mobileFocusNode,
-                      maxLines: null,
-                      controller: _textController,
-                      // trick way to make backspace work always
-                      keyboardType: TextInputType.multiline,
-                      // `onChanged` may be called depending on the input method if this widget is wrapped in
-                      // `Focus(onKeyEvent: ..., child: ...)`
-                      // For `Backspace` button in the soft keyboard:
-                      // en/fr input method:
-                      //      1. The button will not trigger `onKeyEvent` if the text field is not empty.
-                      //      2. The button will trigger `onKeyEvent` if the text field is empty.
-                      // ko/zh/ja input method: the button will trigger `onKeyEvent`
-                      //                     and the event will not popup if `KeyEventResult.handled` is returned.
-                      onChanged: handleSoftKeyboardInput,
-                    ).workaroundFreezeLinuxMint(),
             ),
           ];
           // Holding a virtual button while another finger drags needs both pointers in the canvas

@@ -2357,12 +2357,14 @@ class CanvasModel with ChangeNotifier {
     if (isMobile) {
       // Account for horizontal safe area insets on both orientations.
       w = w - mediaData.padding.left - mediaData.padding.right;
-      // Vertically, subtract the bottom keyboard inset (viewInsets.bottom) and any
-      // bottom overlay (e.g. key-help tools) so the canvas is not covered.
-      h = h -
-          mediaData.viewInsets.bottom -
-          (parent.target?.cursorModel.keyHelpToolsRectToAdjustCanvas?.bottom ??
-              0);
+      // Vertically, subtract the bottom keyboard inset (viewInsets.bottom),
+      // any bottom keyboard dock overlay, and any legacy top key-help overlay
+      // so the canvas viewport reflects the true unobstructed area.
+      final bottomOverlay = parent.target?.cursorModel.bottomOverlayHeight ?? 0;
+      final topOverlay =
+          parent.target?.cursorModel.keyHelpToolsRectToAdjustCanvas?.bottom ??
+              0;
+      h = h - mediaData.viewInsets.bottom - bottomOverlay - topOverlay;
       // Orientation-specific handling:
       //  - Portrait: additionally subtract top padding (e.g. status bar / notch)
       //  - Landscape: does not subtract mediaData.padding.top/bottom (home indicator auto-hides)
@@ -2809,11 +2811,16 @@ class CanvasModel with ChangeNotifier {
 
   void mobileFocusCanvasCursor() {
     _timerMobileFocusCanvasCursor?.cancel();
-    _timerMobileFocusCanvasCursor =
-        Timer(Duration(milliseconds: 100), () async {
+    void applyFocus() {
       updateSize();
       _resetCanvasOffset(getDisplayWidth(), getDisplayHeight());
       notifyListeners();
+    }
+
+    _timerMobileFocusCanvasCursor = Timer(Duration(milliseconds: 140), () {
+      applyFocus();
+      _timerMobileFocusCanvasCursor =
+          Timer(Duration(milliseconds: 220), applyFocus);
     });
   }
 
@@ -3144,11 +3151,16 @@ class CursorModel with ChangeNotifier {
   // Because onDoubleTap() doesn't have the `event` parameter, we can't get the touch event's position.
   bool _lastIsBlocked = false;
   bool _lastKeyboardIsVisible = false;
+  double _bottomOverlayHeight = 0;
+  bool _keyHelpToolsIsBottom = false;
 
   bool get lastKeyboardIsVisible => _lastKeyboardIsVisible;
+  double get bottomOverlayHeight => _bottomOverlayHeight;
 
   Rect? get keyHelpToolsRectToAdjustCanvas =>
-      _lastKeyboardIsVisible ? _keyHelpToolsRect : null;
+      (_lastKeyboardIsVisible && !_keyHelpToolsIsBottom)
+          ? _keyHelpToolsRect
+          : null;
   // The blocked rect is used to block the pointer/touch events in the remote page.
   final List<Rect> _blockedRects = [];
   // Used in shouldBlock().
@@ -3165,7 +3177,32 @@ class CursorModel with ChangeNotifier {
 
   set blockEvents(bool v) => _blockEvents = v;
 
+  void setBottomOverlay(Rect? rect, double height, bool keyboardIsVisible) {
+    _keyHelpToolsIsBottom = true;
+    _keyHelpToolsRect = rect;
+    final prevHeight = _bottomOverlayHeight;
+    _bottomOverlayHeight = rect == null ? 0 : height;
+    _lastIsBlocked = rect != null;
+
+    if (isMobile) {
+      if (_lastKeyboardIsVisible != keyboardIsVisible) {
+        if (keyboardIsVisible) {
+          parent.target?.canvasModel.saveMobileOffsetBeforeSoftKeyboard();
+          parent.target?.canvasModel.mobileFocusCanvasCursor();
+          parent.target?.canvasModel.isMobileCanvasChanged = false;
+        } else {
+          parent.target?.canvasModel.restoreMobileOffsetAfterSoftKeyboard();
+        }
+      } else if (keyboardIsVisible && (prevHeight - _bottomOverlayHeight).abs() > 4) {
+        parent.target?.canvasModel.mobileFocusCanvasCursor();
+      }
+    }
+    _lastKeyboardIsVisible = keyboardIsVisible;
+  }
+
   keyHelpToolsVisibilityChanged(Rect? rect, bool keyboardIsVisible) {
+    _keyHelpToolsIsBottom = false;
+    _bottomOverlayHeight = 0;
     _keyHelpToolsRect = rect;
     if (rect == null) {
       _lastIsBlocked = false;
