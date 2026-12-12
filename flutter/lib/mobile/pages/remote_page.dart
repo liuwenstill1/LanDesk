@@ -24,6 +24,9 @@ import '../../models/platform_model.dart';
 import '../../models/shortcut_model.dart';
 import '../../utils/image.dart';
 import '../keyboard/landesk_keyboard_dock.dart';
+import '../touch/landesk_touch_engine.dart';
+import '../touch/quick_control_ball.dart';
+import '../touch/touch_settings.dart';
 import '../widgets/dialog.dart';
 import '../widgets/custom_scale_widget.dart';
 
@@ -105,6 +108,8 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   final FocusNode _physicalFocusNode = FocusNode();
   final GlobalKey<LanDeskKeyboardDockState> _keyboardDockKey =
       GlobalKey<LanDeskKeyboardDockState>();
+  final LanDeskTouchSettings _touchSettings = LanDeskTouchSettings();
+  bool _landscapePreferred = false;
   var _showEdit = false; // use soft keyboard
 
   Worker? _waylandKeyboardGateWorker;
@@ -208,6 +213,8 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     await gFFI.invokeMethod("enable_soft_keyboard", true);
     _mobileFocusNode.dispose();
     _physicalFocusNode.dispose();
+    _touchSettings.dispose();
+    SystemChrome.setPreferredOrientations(const []);
     clearWaylandKeyboardPromptSuppressedForConnection(sessionId.toString());
     _waylandKeyboardGateWorker?.dispose();
     inputModel.keyboardInputAllowed = true;
@@ -581,10 +588,16 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
                                 child: withKeyHelpTools(
                                     inputModel.isPhysicalMouse.value
                                         ? getBodyForMobile()
-                                        : RawTouchGestureDetectorRegion(
-                                            child: getBodyForMobile(),
-                                            ffi: gFFI,
-                                          )),
+                                        : gFFI.ffiModel.isPeerAndroid
+                                            ? RawTouchGestureDetectorRegion(
+                                                child: getBodyForMobile(),
+                                                ffi: gFFI,
+                                              )
+                                            : LanDeskTouchSurface(
+                                                ffi: gFFI,
+                                                settings: _touchSettings,
+                                                child: getBodyForMobile(),
+                                              )),
                               );
                             }),
                           ),
@@ -725,6 +738,34 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
       !gFFI.canvasModel.cursorEmbedded &&
       !gFFI.inputModel.relativeMouseMode.value;
 
+  void _toggleMobileTouchMode() {
+    gFFI.ffiModel.toggleTouchMode();
+    final v = gFFI.ffiModel.touchMode ? 'Y' : 'N';
+    bind.mainSetLocalOption(key: kOptionTouchMode, value: v);
+    if (mounted) setState(() {});
+  }
+
+  void _toggleMobileOrientation() {
+    final isCurrentlyLandscape =
+        MediaQuery.of(context).orientation == Orientation.landscape;
+    _landscapePreferred = !isCurrentlyLandscape;
+    if (_landscapePreferred) {
+      SystemChrome.setPreferredOrientations([
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+    } else {
+      SystemChrome.setPreferredOrientations([
+        DeviceOrientation.portraitUp,
+      ]);
+      Timer(const Duration(milliseconds: 600), () {
+        if (mounted && !_landscapePreferred) {
+          SystemChrome.setPreferredOrientations(const []);
+        }
+      });
+    }
+  }
+
   // The key bar sits above the canvas, outside its gesture region: a touch on the bar must not
   // also reach the canvas recognizers, which would send it to the remote as a mouse event.
   // The cursor and the touch-mode virtual mouse stay above the bar, as they were inside the canvas
@@ -754,6 +795,29 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
           FloatingMouse(
             ffi: gFFI,
           ),
+        Obx(() => QuickControlBall(
+              ffi: gFFI,
+              settings: _touchSettings,
+              hidden: _showEdit ||
+                  gFFI.ffiModel.pi.isSet.isFalse ||
+                  gFFI.ffiModel.isPeerAndroid ||
+                  gFFI.ffiModel.viewOnly,
+              onToggleTouchMode: _toggleMobileTouchMode,
+              onToggleKeyboard: () {
+                if (_showEdit) {
+                  _closeKeyboard();
+                } else {
+                  openKeyboard();
+                }
+              },
+              onResetCanvas: () {
+                gFFI.canvasModel.reset();
+              },
+              onToggleOrientation: _toggleMobileOrientation,
+              onToggleBottomBar: () {
+                setState(() => _showBar = !_showBar);
+              },
+            )),
       ]);
 
   Widget getBodyForMobile() {

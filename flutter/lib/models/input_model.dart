@@ -1422,6 +1422,19 @@ class InputModel {
             .encode(modify({'id': id, 'type': 'wheel', 'y': y.toString()})));
   }
 
+  /// Send 2-axis wheel scroll event with horizontal [x] and vertical [y] steps.
+  Future<void> scrollXY(int x, int y) async {
+    if (!keyboardPerm || isViewCamera) return;
+    if (x == 0 && y == 0) return;
+    final payload = <String, dynamic>{'id': id, 'type': 'wheel'};
+    if (x != 0) payload['x'] = x.toString();
+    if (y != 0) payload['y'] = y.toString();
+    await bind.sessionSendMouse(
+      sessionId: sessionId,
+      msg: json.encode(modify(payload)),
+    );
+  }
+
   /// Reset key modifiers to false, including [shift], [ctrl], [alt] and [command].
   void resetModifiers() {
     shift = ctrl = alt = command = false;
