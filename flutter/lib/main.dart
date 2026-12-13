@@ -139,8 +139,12 @@ void runMainApp(bool startService) async {
   if (startService) {
     gFFI.serverModel.startService();
   }
-  await Future.wait([gFFI.abModel.loadCache(), gFFI.groupModel.loadCache()]);
-  gFFI.userModel.refreshCurrentUser();
+  if (!bind.isDisableAb()) {
+    await Future.wait([gFFI.abModel.loadCache(), gFFI.groupModel.loadCache()]);
+  }
+  if (!bind.isDisableAccount()) {
+    gFFI.userModel.refreshCurrentUser();
+  }
   runApp(App());
 
   bool? alwaysOnTop;
@@ -495,9 +499,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         child: GetMaterialApp(
           navigatorKey: globalKey,
           debugShowCheckedModeBanner: false,
-          title: isWeb
-              ? '${bind.mainGetAppNameSync()} Web Client V2 (Preview)'
-              : bind.mainGetAppNameSync(),
+          title: isWeb ? 'LanDesk Web' : 'LanDesk',
           theme: MyTheme.lightTheme,
           darkTheme: MyTheme.darkTheme,
           themeMode: MyTheme.currentThemeMode(),

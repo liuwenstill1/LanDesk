@@ -932,6 +932,15 @@ async fn handle(data: Data, stream: &mut Connection) {
             }
         }
         Data::OnlineStatus(_) => {
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
+            let x = if crate::rendezvous_mediator::is_direct_server_listening()
+                && !config::option2bool("stop-service", &Config::get_option("stop-service"))
+            {
+                1
+            } else {
+                0
+            };
+            #[cfg(any(target_os = "android", target_os = "ios"))]
             let x = config::get_online_state();
             let confirmed = Config::get_key_confirmed();
             allow_err!(stream.send(&Data::OnlineStatus(Some((x, confirmed)))).await);

@@ -313,88 +313,97 @@ impl RendezvousMediator {
     }
 
     pub async fn start_all() {
-        crate::test_nat_type();
-        if config::is_outgoing_only() {
-            loop {
-                sleep(1.).await;
-            }
-        }
-        crate::hbbs_http::sync::start();
-        #[cfg(target_os = "windows")]
-        if crate::platform::is_installed() && crate::is_server() {
-            crate::updater::start_auto_update();
-        }
-        check_zombie();
-        let server = new_server();
-        if config::option2bool("stop-service", &Config::get_option("stop-service")) {
-            crate::test_rendezvous_server();
-        }
-        let server_cloned = server.clone();
-        tokio::spawn(async move {
-            direct_server(server_cloned).await;
-        });
-        #[cfg(target_os = "android")]
-        let start_lan_listening = true;
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
-        let start_lan_listening = crate::platform::is_installed();
-        if start_lan_listening {
+        {
+            // LanDesk Desktop LAN-Only Host:
+            // Skip public rendezvous/relay servers, NAT type tests, hbbs HTTP sync,
+            // and upstream auto-updater. Only serve direct LAN IP connections (TCP 21118)
+            // and LAN discovery broadcasts (UDP 21119), including in portable mode.
+            check_zombie();
+            let server = new_server();
+            let server_cloned = server.clone();
+            tokio::spawn(async move {
+                direct_server(server_cloned).await;
+            });
             std::thread::spawn(move || {
                 allow_err!(super::lan::start_listening());
             });
-        }
-        scrap::codec::test_av1();
-        *LAST_NOT_DEPLOYED_REGISTER.lock().await = None;
-        loop {
-            let timeout = Arc::new(RwLock::new(CONNECT_TIMEOUT));
-            let conn_start_time = Instant::now();
-            *SOLVING_PK_MISMATCH.lock().await = "".to_owned();
-            if !config::option2bool("stop-service", &Config::get_option("stop-service"))
-                && !crate::platform::installing_service()
-            {
-                let mut futs = Vec::new();
-                let servers = Config::get_rendezvous_servers();
-                SHOULD_EXIT.store(false, Ordering::SeqCst);
-                MANUAL_RESTARTED.store(false, Ordering::SeqCst);
-                for host in servers.clone() {
-                    let server = server.clone();
-                    let timeout = timeout.clone();
-                    futs.push(tokio::spawn(async move {
-                        if let Err(err) = Self::start(server, host).await {
-                            #[cfg(target_os = "macos")]
-                            if crate::platform::is_host_unreachable_error(&err) {
-                                // An app update can briefly invalidate its Local Network policy.
-                                *timeout.write().unwrap() = FAST_RETRY_TIMEOUT;
-                            }
-                            let err = format!("rendezvous mediator error: {err}");
-                            // When user reboot, there might be below error, waiting too long
-                            // (CONNECT_TIMEOUT 18s) will make user think there is bug
-                            if err.contains("10054") || err.contains("11001") {
-                                // No such host is known. (os error 11001)
-                                // An existing connection was forcibly closed by the remote host. (os error 10054): also happens for UDP
-                                *timeout.write().unwrap() = FAST_RETRY_TIMEOUT;
-                            }
-                            log::error!("{err}");
-                        }
-                        // SHOULD_EXIT here is to ensure once one exits, the others also exit.
-                        SHOULD_EXIT.store(true, Ordering::SeqCst);
-                    }));
+            scrap::codec::test_av1();
+            *LAST_NOT_DEPLOYED_REGISTER.lock().await = None;
+            loop {
+                if config::option2bool("stop-service", &Config::get_option("stop-service")) {
+                    server.write().unwrap().close_connections();
+                    Config::reset_online();
                 }
-                join_all(futs).await;
-            } else {
-                server.write().unwrap().close_connections();
+                sleep(1.).await;
             }
-            Config::reset_online();
-            let timeout = *timeout.read().unwrap();
-            // Subscribe before checking the flag so a restart cannot miss the wait.
-            let restarted = MANUAL_RESTART_NOTIFY.notified();
-            if !MANUAL_RESTARTED.load(Ordering::SeqCst) {
-                let elapsed = conn_start_time.elapsed().as_millis() as u64;
-                if elapsed < timeout {
-                    wait_for_retry(((timeout - elapsed) / 1000) as _, restarted).await;
+        }
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        {
+            crate::test_nat_type();
+            if config::is_outgoing_only() {
+                loop {
+                    sleep(1.).await;
                 }
-            } else {
-                // https://github.com/rustdesk/rustdesk/issues/12233
-                sleep(0.033).await;
+            }
+            crate::hbbs_http::sync::start();
+            check_zombie();
+            let server = new_server();
+            if config::option2bool("stop-service", &Config::get_option("stop-service")) {
+                crate::test_rendezvous_server();
+            }
+            let server_cloned = server.clone();
+            tokio::spawn(async move {
+                direct_server(server_cloned).await;
+            });
+            #[cfg(target_os = "android")]
+            {
+                std::thread::spawn(move || {
+                    allow_err!(super::lan::start_listening());
+                });
+            }
+            scrap::codec::test_av1();
+            *LAST_NOT_DEPLOYED_REGISTER.lock().await = None;
+            loop {
+                let timeout = Arc::new(RwLock::new(CONNECT_TIMEOUT));
+                let conn_start_time = Instant::now();
+                *SOLVING_PK_MISMATCH.lock().await = "".to_owned();
+                if !config::option2bool("stop-service", &Config::get_option("stop-service"))
+                    && !crate::platform::installing_service()
+                {
+                    let mut futs = Vec::new();
+                    let servers = Config::get_rendezvous_servers();
+                    SHOULD_EXIT.store(false, Ordering::SeqCst);
+                    MANUAL_RESTARTED.store(false, Ordering::SeqCst);
+                    for host in servers.clone() {
+                        let server = server.clone();
+                        let timeout = timeout.clone();
+                        futs.push(tokio::spawn(async move {
+                            if let Err(err) = Self::start(server, host).await {
+                                let err = format!("rendezvous mediator error: {err}");
+                                if err.contains("10054") || err.contains("11001") {
+                                    *timeout.write().unwrap() = FAST_RETRY_TIMEOUT;
+                                }
+                                log::error!("{err}");
+                            }
+                            SHOULD_EXIT.store(true, Ordering::SeqCst);
+                        }));
+                    }
+                    join_all(futs).await;
+                } else {
+                    server.write().unwrap().close_connections();
+                }
+                Config::reset_online();
+                let timeout = *timeout.read().unwrap();
+                let restarted = MANUAL_RESTART_NOTIFY.notified();
+                if !MANUAL_RESTARTED.load(Ordering::SeqCst) {
+                    let elapsed = conn_start_time.elapsed().as_millis() as u64;
+                    if elapsed < timeout {
+                        wait_for_retry(((timeout - elapsed) / 1000) as _, restarted).await;
+                    }
+                } else {
+                    sleep(0.033).await;
+                }
             }
         }
     }
@@ -1408,6 +1417,13 @@ fn get_direct_port() -> i32 {
     port
 }
 
+static DIRECT_SERVER_LISTENING: AtomicBool = AtomicBool::new(false);
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub fn is_direct_server_listening() -> bool {
+    DIRECT_SERVER_LISTENING.load(Ordering::SeqCst)
+}
+
 async fn direct_server(server: ServerPtr) {
     let mut listener = None;
     let mut port = 0;
@@ -1421,12 +1437,14 @@ async fn direct_server(server: ServerPtr) {
             match hbb_common::tcp::listen_any(port as _).await {
                 Ok(l) => {
                     listener = Some(l);
+                    DIRECT_SERVER_LISTENING.store(true, Ordering::SeqCst);
                     log::info!(
                         "Direct server listening on: {:?}",
                         listener.as_ref().map(|l| l.local_addr())
                     );
                 }
                 Err(err) => {
+                    DIRECT_SERVER_LISTENING.store(false, Ordering::SeqCst);
                     // to-do: pass to ui
                     log::error!(
                         "Failed to start direct server on port: {}, error: {}",
@@ -1446,6 +1464,7 @@ async fn direct_server(server: ServerPtr) {
             if disabled || port != get_direct_port() {
                 log::info!("Exit direct access listen");
                 listener = None;
+                DIRECT_SERVER_LISTENING.store(false, Ordering::SeqCst);
                 continue;
             }
             if let Ok(Ok((stream, addr))) = hbb_common::timeout(1000, l.accept()).await {
@@ -1471,6 +1490,7 @@ async fn direct_server(server: ServerPtr) {
                 sleep(0.1).await;
             }
         } else {
+            DIRECT_SERVER_LISTENING.store(false, Ordering::SeqCst);
             sleep(1.).await;
         }
     }

@@ -43,12 +43,7 @@ class HomePageState extends State<HomePage> {
 
   void initPages() {
     _pages.clear();
-    if (!bind.isIncomingOnly()) {
-      _pages.add(LanHomePage(controller: _lanController));
-      _pages.add(ConnectionPage(
-        appBarActions: [],
-      ));
-    }
+    _pages.add(LanHomePage(controller: _lanController));
     _pages.add(SettingsPage());
     if (_selectedIndex >= _pages.length) {
       _selectedIndex = 0;

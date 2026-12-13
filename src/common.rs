@@ -130,6 +130,20 @@ pub fn init_sodium() {
 
 pub fn global_init() -> bool {
     init_sodium();
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        // LanDesk Desktop LAN-Only Host defaults.
+        let mut hard = config::HARD_SETTINGS.write().unwrap();
+        hard.insert("conn-type".to_owned(), "incoming".to_owned());
+        hard.insert("disable-ab".to_owned(), "Y".to_owned());
+        hard.insert("disable-account".to_owned(), "Y".to_owned());
+        drop(hard);
+        let mut defaults = config::DEFAULT_SETTINGS.write().unwrap();
+        defaults.insert(
+            config::keys::OPTION_DIRECT_SERVER.to_owned(),
+            "Y".to_owned(),
+        );
+    }
     #[cfg(all(target_os = "linux", feature = "drm"))]
     crate::platform::linux::dispatch_wayland_display_probe();
     #[cfg(target_os = "linux")]
