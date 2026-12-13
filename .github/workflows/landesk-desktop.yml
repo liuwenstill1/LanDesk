@@ -192,10 +192,13 @@ jobs:
 
       - name: Install build runtime
         run: |
-          brew install llvm create-dmg
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install create-dmg
           if ! command -v pkg-config &>/dev/null; then
-            brew install pkg-config
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install pkg-config
           fi
+          XCODE_LIBCLANG="$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib"
+          echo "LIBCLANG_PATH=$XCODE_LIBCLANG" >> "$GITHUB_ENV"
+          ls -lh "$XCODE_LIBCLANG/libclang.dylib" || true
 
       - name: Install NASM 2.16.03
         run: |
