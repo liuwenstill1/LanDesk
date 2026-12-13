@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/neo_glass_theme.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_home_page.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
@@ -12,7 +13,7 @@ import 'package:provider/provider.dart';
 
 const int kLanDefaultDirectPort = 21118;
 const int kLanDefaultDiscoveryPort = 21119;
-const double kLanDesktopPanelWidth = 360.0;
+const double kLanDesktopPanelWidth = 380.0;
 
 /// Represents a local IPv4 interface address on the LAN host.
 class LanLocalAddress {
@@ -155,7 +156,7 @@ class LanHostNetworkHelper {
   }
 }
 
-/// Minimal, LAN-only desktop host dashboard shown on Windows / macOS.
+/// Minimal NeoDesk Light Glassmorphism desktop host dashboard (Windows & macOS).
 class LanDesktopHostPanel extends StatefulWidget {
   final bool svcStopped;
   final Widget? helpCard;
@@ -221,8 +222,8 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     );
     var permSet = _permanentPasswordSet;
     try {
-      permSet = (await bind.mainGetCommon(key: 'permanent-password-set')) ==
-          'true';
+      permSet =
+          (await bind.mainGetCommon(key: 'permanent-password-set')) == 'true';
     } catch (_) {}
 
     if (!mounted) return;
@@ -254,7 +255,7 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
   void _copyText(String text, String label) {
     if (text.isEmpty) return;
     Clipboard.setData(ClipboardData(text: text));
-    showToast('已复制 $label: $text');
+    showToast('已复制$label: $text');
   }
 
   Future<void> _toggleDirectServer(bool value) async {
@@ -275,132 +276,82 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final cardColor = isDark ? const Color(0xFF23272F) : Colors.white;
-    final borderColor = isDark
-        ? Colors.white.withOpacity(0.08)
-        : Colors.black.withOpacity(0.08);
-    final subtleText = theme.textTheme.bodySmall?.color?.withOpacity(0.75);
-
     final isReady = !widget.svcStopped && _directEnabled;
     final primaryIp = _addresses.isNotEmpty ? _addresses.first.ip : '';
     final connectTarget =
         LanHostNetworkHelper.formatConnectTarget(primaryIp, _directPort);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildHeader(context, isDark),
-          const SizedBox(height: 12),
+          _buildHeader(context),
+          const SizedBox(height: 14),
           _buildNetworkCard(
             context: context,
-            cardColor: cardColor,
-            borderColor: borderColor,
-            subtleText: subtleText,
             isReady: isReady,
-            primaryIp: primaryIp,
             connectTarget: connectTarget,
           ),
-          const SizedBox(height: 10),
-          _buildPasswordCard(
-            context: context,
-            cardColor: cardColor,
-            borderColor: borderColor,
-            subtleText: subtleText,
-          ),
-          const SizedBox(height: 10),
-          _buildQuickControlsCard(
-            context: context,
-            cardColor: cardColor,
-            borderColor: borderColor,
-            subtleText: subtleText,
-          ),
+          const SizedBox(height: 12),
+          _buildPasswordCard(context),
+          const SizedBox(height: 12),
+          _buildQuickControlsCard(context),
           if (widget.helpCard != null) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
               child: widget.helpCard!,
             ),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           _buildFooter(context),
         ],
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context, bool isDark) {
+  Widget _buildHeader(BuildContext context) {
+    final ink = NeoGlassColors.primaryText(context);
+    final subtle = NeoGlassColors.secondaryText(context);
     return Row(
       children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: MyTheme.accent.withOpacity(isDark ? 0.22 : 0.12),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const Icon(
-            Icons.lan_rounded,
-            color: MyTheme.accent,
-            size: 20,
-          ),
-        ),
-        const SizedBox(width: 10),
+        const NeoAppIcon(size: 40),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Text(
-                    'LanDesk',
+                  Text(
+                    'NeoDesk',
                     style: TextStyle(
-                      fontSize: 17,
+                      fontSize: 19,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 0.2,
+                      color: ink,
+                      letterSpacing: -0.2,
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withOpacity(0.14),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Text(
-                      '仅局域网',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF059669),
-                      ),
-                    ),
+                  const SizedBox(width: 8),
+                  const NeoGlassBadge(
+                    label: '仅局域网',
+                    color: NeoGlassColors.accent,
                   ),
                 ],
               ),
+              const SizedBox(height: 2),
               Text(
-                '局域网被控主机 · 手机端可直接发现连接',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.color
-                      ?.withOpacity(0.7),
-                ),
+                '轻盈局域网被控主机',
+                style: TextStyle(fontSize: 12, color: subtle),
               ),
             ],
           ),
         ),
-        IconButton(
+        _GlassIconBtn(
           tooltip: '设置',
-          onPressed: widget.onOpenSettings,
-          icon: const Icon(Icons.settings_outlined, size: 20),
-          visualDensity: VisualDensity.compact,
+          icon: Icons.settings_outlined,
+          onTap: widget.onOpenSettings,
         ),
       ],
     );
@@ -408,95 +359,77 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
 
   Widget _buildNetworkCard({
     required BuildContext context,
-    required Color cardColor,
-    required Color borderColor,
-    required Color? subtleText,
     required bool isReady,
-    required String primaryIp,
     required String connectTarget,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ink = NeoGlassColors.primaryText(context);
+    final subtle = NeoGlassColors.secondaryText(context);
     final statusColor = widget.svcStopped
-        ? const Color(0xFFEF4444)
-        : (isReady ? const Color(0xFF10B981) : const Color(0xFFF59E0B));
+        ? NeoGlassColors.danger
+        : (isReady ? NeoGlassColors.success : NeoGlassColors.warning);
     final statusLabel = widget.svcStopped
         ? '被控服务已停止'
-        : (isReady
-            ? '局域网直连运行中 · 端口 $_directPort'
-            : '局域网直连已关闭');
+        : (isReady ? '局域网直连就绪 · $_directPort' : '局域网直连已关闭');
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor),
-      ),
+    return NeoGlassCard(
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: statusColor,
-                  shape: BoxShape.circle,
-                ),
+              NeoGlassBadge(
+                label: statusLabel,
+                color: statusColor,
+                showDot: true,
               ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  statusLabel,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: statusColor,
-                  ),
-                ),
-              ),
+              const Spacer(),
               if (widget.svcStopped)
-                TextButton(
+                NeoGlassButton(
+                  label: '启动',
+                  compact: true,
                   onPressed: () => start_service(true),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(0, 26),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: const Text('启动', style: TextStyle(fontSize: 12)),
                 )
               else if (!_directEnabled)
-                TextButton(
+                NeoGlassButton(
+                  label: '开启',
+                  compact: true,
                   onPressed: () => _toggleDirectServer(true),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(0, 26),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: const Text('立即开启', style: TextStyle(fontSize: 12)),
                 ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(
             children: [
-              Icon(Icons.computer_rounded, size: 15, color: subtleText),
+              Icon(Icons.laptop_mac_rounded, size: 15, color: subtle),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '设备名: $_hostname',
-                  style: TextStyle(fontSize: 12.5, color: subtleText),
+                  _hostname,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: subtle,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: MyTheme.accent.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(8),
+              color: isDark
+                  ? Colors.white.withOpacity(0.06)
+                  : NeoGlassColors.accent.withOpacity(0.07),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withOpacity(0.08)
+                    : NeoGlassColors.accent.withOpacity(0.14),
+              ),
             ),
             child: Row(
               children: [
@@ -505,61 +438,79 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '本机局域网直连地址',
-                        style: TextStyle(fontSize: 11, color: subtleText),
+                        '本机局域网 IP',
+                        style: TextStyle(fontSize: 11, color: subtle),
                       ),
                       const SizedBox(height: 2),
                       SelectableText(
                         _loadingIps
-                            ? '正在检测局域网 IP...'
+                            ? '正在检测...'
                             : (connectTarget.isNotEmpty
                                 ? connectTarget
-                                : '未检测到局域网 IP'),
-                        style: const TextStyle(
-                          fontSize: 18,
+                                : '未连接局域网'),
+                        style: TextStyle(
+                          fontSize: 20,
                           fontWeight: FontWeight.w700,
                           fontFamily: 'monospace',
+                          color: ink,
+                          letterSpacing: 0.3,
                         ),
                       ),
                     ],
                   ),
                 ),
-                IconButton(
+                _GlassIconBtn(
                   tooltip: '复制地址',
-                  onPressed: connectTarget.isEmpty
+                  icon: Icons.copy_rounded,
+                  size: 32,
+                  iconSize: 16,
+                  onTap: connectTarget.isEmpty
                       ? null
                       : () => _copyText(connectTarget, '局域网地址'),
-                  icon: const Icon(Icons.copy_rounded, size: 18),
-                  visualDensity: VisualDensity.compact,
                 ),
-                IconButton(
+                const SizedBox(width: 6),
+                _GlassIconBtn(
                   tooltip: '刷新 IP',
-                  onPressed: _refreshAddresses,
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  visualDensity: VisualDensity.compact,
+                  icon: Icons.refresh_rounded,
+                  size: 32,
+                  iconSize: 16,
+                  onTap: _refreshAddresses,
                 ),
               ],
             ),
           ),
           if (_addresses.length > 1) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Wrap(
               spacing: 6,
-              runSpacing: 4,
+              runSpacing: 6,
               children: _addresses.skip(1).take(3).map((item) {
                 final addr = LanHostNetworkHelper.formatConnectTarget(
                     item.ip, _directPort);
-                return ActionChip(
-                  label: Text(
-                    addr,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontFamily: 'monospace',
+                return InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: () => _copyText(addr, '备用 IP'),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? Colors.white.withOpacity(0.07)
+                          : Colors.white.withOpacity(0.75),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: NeoGlassColors.glassHairline(context),
+                      ),
+                    ),
+                    child: Text(
+                      addr,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontFamily: 'monospace',
+                        color: subtle,
+                      ),
                     ),
                   ),
-                  visualDensity: VisualDensity.compact,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  onPressed: () => _copyText(addr, '备用 IP'),
                 );
               }).toList(),
             ),
@@ -569,112 +520,121 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     );
   }
 
-  Widget _buildPasswordCard({
-    required BuildContext context,
-    required Color cardColor,
-    required Color borderColor,
-    required Color? subtleText,
-  }) {
+  Widget _buildPasswordCard(BuildContext context) {
+    final ink = NeoGlassColors.primaryText(context);
+    final subtle = NeoGlassColors.secondaryText(context);
+
     return Consumer<ServerModel>(
       builder: (context, model, _) {
         final showOneTime = model.approveMode != 'click' &&
             model.verificationMethod != kUsePermanentPassword;
         final oneTimeText = model.serverPasswd.text.trim();
 
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: borderColor),
-          ),
+        return NeoGlassCard(
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Icon(Icons.lock_outline_rounded,
-                      size: 16, color: MyTheme.accent),
-                  const SizedBox(width: 6),
-                  const Expanded(
-                    child: Text(
-                      '连接密码',
-                      style:
-                          TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: NeoGlassColors.accent.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      Icons.key_rounded,
+                      size: 16,
+                      color: NeoGlassColors.accent,
                     ),
                   ),
-                  TextButton.icon(
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '连接密码',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: ink,
+                      ),
+                    ),
+                  ),
+                  NeoGlassButton(
+                    label: _permanentPasswordSet ? '修改密码' : '设置固定密码',
+                    compact: true,
+                    primary: !_permanentPasswordSet,
                     onPressed: () {
-                      setPasswordDialog(notEmptyCallback: () {
-                        _syncOptions();
-                      });
+                      setPasswordDialog(notEmptyCallback: _syncOptions);
                     },
-                    icon: const Icon(Icons.key_rounded, size: 15),
-                    label: Text(
-                      _permanentPasswordSet ? '修改固定密码' : '设置固定密码',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      minimumSize: const Size(0, 28),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Icon(
                     _permanentPasswordSet
-                        ? Icons.check_circle_rounded
+                        ? Icons.verified_rounded
                         : Icons.info_outline_rounded,
                     size: 15,
                     color: _permanentPasswordSet
-                        ? const Color(0xFF10B981)
-                        : const Color(0xFFF59E0B),
+                        ? NeoGlassColors.success
+                        : NeoGlassColors.warning,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       _permanentPasswordSet
-                          ? '已启用固定密码，手机端可随时直连'
-                          : '建议设置固定密码，手机免确认一键直连',
-                      style: TextStyle(fontSize: 12, color: subtleText),
+                          ? '已设置固定密码，手机端可随时直连'
+                          : '设置固定密码后，手机无需电脑端确认即可直连',
+                      style: TextStyle(fontSize: 12, color: subtle),
                     ),
                   ),
                 ],
               ),
               if (showOneTime && oneTimeText.isNotEmpty) ...[
-                const Divider(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Divider(
+                    height: 1,
+                    color: NeoGlassColors.glassHairline(context),
+                  ),
+                ),
                 Row(
                   children: [
                     Text(
                       '临时密码',
-                      style: TextStyle(fontSize: 12, color: subtleText),
+                      style: TextStyle(fontSize: 12, color: subtle),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: SelectableText(
                         oneTimeText,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
                           fontFamily: 'monospace',
+                          color: ink,
+                          letterSpacing: 1.0,
                         ),
                       ),
                     ),
-                    IconButton(
+                    _GlassIconBtn(
                       tooltip: '复制临时密码',
-                      onPressed: () => _copyText(oneTimeText, '临时密码'),
-                      icon: const Icon(Icons.copy_rounded, size: 16),
-                      visualDensity: VisualDensity.compact,
+                      icon: Icons.copy_rounded,
+                      size: 30,
+                      iconSize: 15,
+                      onTap: () => _copyText(oneTimeText, '临时密码'),
                     ),
-                    IconButton(
+                    const SizedBox(width: 4),
+                    _GlassIconBtn(
                       tooltip: '刷新临时密码',
-                      onPressed: () => bind.mainUpdateTemporaryPassword(),
-                      icon: const Icon(Icons.refresh_rounded, size: 16),
-                      visualDensity: VisualDensity.compact,
+                      icon: Icons.refresh_rounded,
+                      size: 30,
+                      iconSize: 15,
+                      onTap: () => bind.mainUpdateTemporaryPassword(),
                     ),
                   ],
                 ),
@@ -686,36 +646,26 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     );
   }
 
-  Widget _buildQuickControlsCard({
-    required BuildContext context,
-    required Color cardColor,
-    required Color borderColor,
-    required Color? subtleText,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor),
-      ),
+  Widget _buildQuickControlsCard(BuildContext context) {
+    return NeoGlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
         children: [
           _buildSwitchRow(
-            title: '允许局域网自动发现',
+            context: context,
+            title: '局域网自动发现',
             subtitle: 'UDP $kLanDefaultDiscoveryPort · 手机端自动扫描此电脑',
             value: _lanDiscoveryEnabled,
-            subtleText: subtleText,
             onChanged: isOptionFixed(kOptionEnableLanDiscovery)
                 ? null
                 : _toggleLanDiscovery,
           ),
-          const Divider(height: 1),
+          Divider(height: 1, color: NeoGlassColors.glassHairline(context)),
           _buildSwitchRow(
-            title: '允许局域网 IP 直连',
-            subtitle: 'TCP $_directPort · 无需公网或中继服务器',
+            context: context,
+            title: '局域网 IP 直连',
+            subtitle: 'TCP $_directPort · 纯本地局域网直连，不走公网',
             value: _directEnabled,
-            subtleText: subtleText,
             onChanged: isOptionFixed(kOptionDirectServer)
                 ? null
                 : _toggleDirectServer,
@@ -726,12 +676,14 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
   }
 
   Widget _buildSwitchRow({
+    required BuildContext context,
     required String title,
     required String subtitle,
     required bool value,
-    required Color? subtleText,
     required ValueChanged<bool>? onChanged,
   }) {
+    final ink = NeoGlassColors.primaryText(context);
+    final subtle = NeoGlassColors.secondaryText(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -742,21 +694,25 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: ink,
+                  ),
                 ),
-                const SizedBox(height: 1),
+                const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: TextStyle(fontSize: 11, color: subtleText),
+                  style: TextStyle(fontSize: 11.5, color: subtle),
                 ),
               ],
             ),
           ),
           Transform.scale(
-            scale: 0.85,
+            scale: 0.86,
             child: Switch(
               value: value,
+              activeColor: NeoGlassColors.accent,
               onChanged: onChanged,
             ),
           ),
@@ -769,25 +725,69 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     return Row(
       children: [
         Expanded(
-          child: OutlinedButton.icon(
+          child: NeoGlassButton(
+            label: '更多设置',
+            icon: Icons.tune_rounded,
+            primary: false,
             onPressed: widget.onOpenSettings,
-            icon: const Icon(Icons.tune_rounded, size: 16),
-            label: const Text('更多设置'),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-            ),
           ),
         ),
         const SizedBox(width: 10),
-        OutlinedButton.icon(
+        NeoGlassButton(
+          label: '退出',
+          icon: Icons.power_settings_new_rounded,
+          primary: false,
           onPressed: widget.onQuit,
-          icon: const Icon(Icons.power_settings_new_rounded, size: 16),
-          label: const Text('退出'),
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          ),
         ),
       ],
+    );
+  }
+}
+
+class _GlassIconBtn extends StatelessWidget {
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onTap;
+  final double size;
+  final double iconSize;
+
+  const _GlassIconBtn({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+    this.size = 36,
+    this.iconSize = 18,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: isDark
+            ? Colors.white.withOpacity(0.08)
+            : Colors.white.withOpacity(0.8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: NeoGlassColors.glassHairline(context)),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Icon(
+              icon,
+              size: iconSize,
+              color: onTap == null
+                  ? NeoGlassColors.mutedText(context)
+                  : NeoGlassColors.primaryText(context),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -9,6 +9,7 @@ import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/widgets/animated_rotation_widget.dart';
 import 'package:flutter_hbb/common/widgets/custom_password.dart';
 import 'package:flutter_hbb/consts.dart';
+import 'package:flutter_hbb/common/neo_glass_theme.dart';
 import 'package:flutter_hbb/desktop/lan/lan_desktop_host_panel.dart';
 import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
@@ -31,7 +32,7 @@ class DesktopHomePage extends StatefulWidget {
   State<DesktopHomePage> createState() => _DesktopHomePageState();
 }
 
-const borderColor = Color(0xFF2F65BA);
+const borderColor = Color(0xFF0A84FF);
 
 class _DesktopHomePageState extends State<DesktopHomePage>
     with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
@@ -90,35 +91,36 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget buildLeftPane(BuildContext context) {
     return ChangeNotifierProvider.value(
       value: gFFI.serverModel,
-      child: Container(
+      child: SizedBox(
         width: kLanDesktopPanelWidth,
-        color: Theme.of(context).colorScheme.background,
-        child: Column(
-          children: [
-            Flexible(
-              child: SingleChildScrollView(
-                controller: _leftPaneScrollController,
-                child: Obx(() {
-                  final stopped = svcStopped.value;
-                  final help = _buildLanHelpCard();
-                  _scheduleWindowResize();
-                  return Column(
-                    key: _childKey,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      LanDesktopHostPanel(
-                        svcStopped: stopped,
-                        helpCard: help,
-                        onOpenSettings: DesktopTabPage.onAddSetting,
-                        onQuit: _quitApp,
-                        onLayoutChanged: _scheduleWindowResize,
-                      ),
-                    ],
-                  );
-                }),
+        child: NeoGlassBackground(
+          child: Column(
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  controller: _leftPaneScrollController,
+                  child: Obx(() {
+                    final stopped = svcStopped.value;
+                    final help = _buildLanHelpCard();
+                    _scheduleWindowResize();
+                    return Column(
+                      key: _childKey,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        LanDesktopHostPanel(
+                          svcStopped: stopped,
+                          helpCard: help,
+                          onOpenSettings: DesktopTabPage.onAddSetting,
+                          onQuit: _quitApp,
+                          onLayoutChanged: _scheduleWindowResize,
+                        ),
+                      ],
+                    );
+                  }),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -525,19 +527,18 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     return Stack(
       children: [
         Container(
-          margin: EdgeInsets.fromLTRB(
-              0, marginTop, 0, bind.isIncomingOnly() ? marginTop : 0),
+          margin: EdgeInsets.zero,
           child: Container(
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                   gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
                 colors: [
-                  Color.fromARGB(255, 226, 66, 188),
-                  Color.fromARGB(255, 244, 114, 124),
+                  NeoGlassColors.accent,
+                  NeoGlassColors.accentCyan,
                 ],
               )),
-              padding: EdgeInsets.all(20),
+              padding: const EdgeInsets.all(16),
               child: Column(
                   mainAxisAlignment: MainAxisAlignment.start,
                   crossAxisAlignment: CrossAxisAlignment.start,

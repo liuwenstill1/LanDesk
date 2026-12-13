@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/common/neo_glass_theme.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
@@ -83,140 +84,335 @@ class _SettingsState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     Provider.of<FfiModel>(context);
     final disabledSettings = bind.isDisableSettings();
-    final settings = SettingsList(
-      sections: [
-        SettingsSection(title: Text(translate("Settings")), tiles: [
-          SettingsTile(
-              title: Text(translate('Language')),
-              leading: Icon(Icons.translate),
-              onPressed: (context) {
-                showLanguageSettings(gFFI.dialogManager);
-              }),
-          SettingsTile(
-            title: Text(translate(
-                Theme.of(context).brightness == Brightness.light
-                    ? 'Light Theme'
-                    : 'Dark Theme')),
-            leading: Icon(Theme.of(context).brightness == Brightness.light
-                ? Icons.dark_mode
-                : Icons.light_mode),
-            onPressed: (context) {
-              showThemeSettings(gFFI.dialogManager);
-            },
-          ),
-          if (!disabledSettings)
-            SettingsTile.navigation(
-              leading: Icon(Icons.keyboard_outlined),
-              title: Text(translate('Keyboard shortcuts')),
-              description: Text(ShortcutModel.isEnabled()
-                  ? translate('On')
-                  : translate('Off')),
-              trailing: Icon(Icons.arrow_forward_ios),
-              onPressed: (context) {
-                Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const MobileKeyboardShortcutsPage(),
-                    )).then((_) {
-                  if (mounted) setState(() {});
-                });
-              },
-            ),
-          SettingsTile.switchTile(
-            title: Text(translate('keep-awake-during-outgoing-sessions-label')),
-            initialValue: _preventSleepWhileConnected,
-            onToggle: (v) async {
-              await mainSetLocalBoolOption(
-                  kOptionKeepAwakeDuringOutgoingSessions, v);
-              setState(() {
-                _preventSleepWhileConnected = v;
-              });
-            },
-          ),
-        ]),
-        if (isAndroid)
-          SettingsSection(title: Text(translate('Hardware Codec')), tiles: [
-            SettingsTile.switchTile(
-              title: Text(translate('Enable hardware codec')),
-              initialValue: _enableHardwareCodec,
-              onToggle: isOptionFixed(kOptionEnableHwcodec)
-                  ? null
-                  : (v) async {
-                      await mainSetBoolOption(kOptionEnableHwcodec, v);
-                      final newValue =
-                          await mainGetBoolOption(kOptionEnableHwcodec);
-                      setState(() {
-                        _enableHardwareCodec = newValue;
-                      });
-                    },
-            ),
-          ]),
-        defaultDisplaySection(),
-        if (isAndroid)
-          SettingsSection(
-            title: Text(translate("Recording")),
-            tiles: [
-              SettingsTile.switchTile(
-                title:
-                    Text(translate('Automatically record outgoing sessions')),
-                initialValue: _autoRecordOutgoingSession,
-                onToggle: isOptionFixed(kOptionAllowAutoRecordOutgoing)
-                    ? null
-                    : (v) async {
-                        await bind.mainSetLocalOption(
-                            key: kOptionAllowAutoRecordOutgoing,
-                            value: bool2option(
-                                kOptionAllowAutoRecordOutgoing, v));
-                        final newValue = option2bool(
-                            kOptionAllowAutoRecordOutgoing,
-                            bind.mainGetLocalOption(
-                                key: kOptionAllowAutoRecordOutgoing));
-                        setState(() {
-                          _autoRecordOutgoingSession = newValue;
-                        });
-                      },
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final subtle = NeoGlassColors.secondaryText(context);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
+      children: [
+        _sectionTitle(context, '常规与体验'),
+        NeoGlassCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Column(
+            children: [
+              _navRow(
+                context: context,
+                icon: Icons.translate_rounded,
+                title: translate('Language'),
+                onTap: () => showLanguageSettings(gFFI.dialogManager),
               ),
-              SettingsTile(
-                title: Text(translate("Directory")),
-                description: Text(bind.mainVideoSaveDirectory(root: false)),
+              _divider(context),
+              _navRow(
+                context: context,
+                icon: isLight
+                    ? Icons.light_mode_rounded
+                    : Icons.dark_mode_rounded,
+                title: translate(isLight ? 'Light Theme' : 'Dark Theme'),
+                subtitle: isLight ? '浅色玻璃' : '深色模式',
+                onTap: () => showThemeSettings(gFFI.dialogManager),
+              ),
+              if (!disabledSettings) ...[
+                _divider(context),
+                _navRow(
+                  context: context,
+                  icon: Icons.keyboard_outlined,
+                  title: translate('Keyboard shortcuts'),
+                  subtitle: ShortcutModel.isEnabled()
+                      ? translate('On')
+                      : translate('Off'),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MobileKeyboardShortcutsPage(),
+                      ),
+                    ).then((_) {
+                      if (mounted) setState(() {});
+                    });
+                  },
+                ),
+              ],
+              _divider(context),
+              _switchRow(
+                context: context,
+                icon: Icons.wb_sunny_outlined,
+                title: translate('keep-awake-during-outgoing-sessions-label'),
+                value: _preventSleepWhileConnected,
+                onChanged: (v) async {
+                  await mainSetLocalBoolOption(
+                      kOptionKeepAwakeDuringOutgoingSessions, v);
+                  setState(() => _preventSleepWhileConnected = v);
+                },
               ),
             ],
           ),
-        SettingsSection(
-          title: Text(translate("About")),
-          tiles: [
-            SettingsTile(
-                title: Text('LanDesk 局域网专用版 $version'),
-                description: const Text('纯局域网直连 (TCP 21118) · 自动发现 (UDP 21119)'),
-                leading: const Icon(Icons.lan_rounded)),
-            SettingsTile(
-                title: Text(translate("Build Date")),
-                value: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(_buildDate),
+        ),
+        const SizedBox(height: 16),
+        _sectionTitle(context, '画质与解码'),
+        NeoGlassCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Column(
+            children: [
+              _navRow(
+                context: context,
+                icon: Icons.desktop_windows_outlined,
+                title: translate('Display Settings'),
+                subtitle: '分辨率缩放、画质与编解码默认偏好',
+                onTap: () {
+                  Navigator.push(context, MaterialPageRoute(builder: (context) {
+                    return _DisplayPage();
+                  }));
+                },
+              ),
+              if (isAndroid) ...[
+                _divider(context),
+                _switchRow(
+                  context: context,
+                  icon: Icons.memory_rounded,
+                  title: translate('Enable hardware codec'),
+                  value: _enableHardwareCodec,
+                  onChanged: isOptionFixed(kOptionEnableHwcodec)
+                      ? null
+                      : (v) async {
+                          await mainSetBoolOption(kOptionEnableHwcodec, v);
+                          final newValue =
+                              await mainGetBoolOption(kOptionEnableHwcodec);
+                          setState(() => _enableHardwareCodec = newValue);
+                        },
                 ),
-                leading: const Icon(Icons.query_builder)),
-          ],
+              ],
+            ],
+          ),
+        ),
+        if (isAndroid) ...[
+          const SizedBox(height: 16),
+          _sectionTitle(context, translate('Recording')),
+          NeoGlassCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: Column(
+              children: [
+                _switchRow(
+                  context: context,
+                  icon: Icons.fiber_manual_record_rounded,
+                  title: translate('Automatically record outgoing sessions'),
+                  value: _autoRecordOutgoingSession,
+                  onChanged: isOptionFixed(kOptionAllowAutoRecordOutgoing)
+                      ? null
+                      : (v) async {
+                          await bind.mainSetLocalOption(
+                              key: kOptionAllowAutoRecordOutgoing,
+                              value: bool2option(
+                                  kOptionAllowAutoRecordOutgoing, v));
+                          final newValue = option2bool(
+                              kOptionAllowAutoRecordOutgoing,
+                              bind.mainGetLocalOption(
+                                  key: kOptionAllowAutoRecordOutgoing));
+                          setState(() => _autoRecordOutgoingSession = newValue);
+                        },
+                ),
+                _divider(context),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(
+                    children: [
+                      _iconBox(Icons.folder_outlined),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              translate('Directory'),
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: NeoGlassColors.primaryText(context),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              bind.mainVideoSaveDirectory(root: false),
+                              style: TextStyle(fontSize: 11.5, color: subtle),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 16),
+        _sectionTitle(context, translate('About')),
+        NeoGlassCard(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              const NeoAppIcon(size: 46),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          'NeoDesk',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: NeoGlassColors.primaryText(context),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        NeoGlassBadge(
+                          label: 'v$version',
+                          color: NeoGlassColors.accent,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '纯局域网直连 (TCP 21118) · 自动发现 (UDP 21119)',
+                      style: TextStyle(fontSize: 12, color: subtle),
+                    ),
+                    if (_buildDate.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        '构建日期：$_buildDate',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: NeoGlassColors.mutedText(context),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
-    return settings;
   }
 
-  defaultDisplaySection() {
-    return SettingsSection(
-      title: Text(translate("Display Settings")),
-      tiles: [
-        SettingsTile(
-            title: Text(translate('Display Settings')),
-            leading: Icon(Icons.desktop_windows_outlined),
-            trailing: Icon(Icons.arrow_forward_ios),
-            onPressed: (context) {
-              Navigator.push(context, MaterialPageRoute(builder: (context) {
-                return _DisplayPage();
-              }));
-            })
-      ],
+  Widget _sectionTitle(BuildContext context, String text) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: NeoGlassColors.secondaryText(context),
+          letterSpacing: 0.3,
+        ),
+      ),
+    );
+  }
+
+  Widget _divider(BuildContext context) {
+    return Divider(height: 1, color: NeoGlassColors.glassHairline(context));
+  }
+
+  Widget _iconBox(IconData icon) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: NeoGlassColors.accent.withOpacity(0.11),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(icon, size: 18, color: NeoGlassColors.accent),
+    );
+  }
+
+  Widget _navRow({
+    required BuildContext context,
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            _iconBox(icon),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      color: NeoGlassColors.primaryText(context),
+                    ),
+                  ),
+                  if (subtitle != null && subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: NeoGlassColors.secondaryText(context),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: NeoGlassColors.mutedText(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _switchRow({
+    required BuildContext context,
+    required IconData icon,
+    required String title,
+    required bool value,
+    required ValueChanged<bool>? onChanged,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          _iconBox(icon),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: NeoGlassColors.primaryText(context),
+              ),
+            ),
+          ),
+          Switch(
+            value: value,
+            activeColor: NeoGlassColors.accent,
+            onChanged: onChanged,
+          ),
+        ],
+      ),
     );
   }
 }

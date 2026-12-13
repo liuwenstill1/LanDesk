@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/neo_glass_theme.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -267,30 +268,36 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   Widget build(BuildContext context) {
     super.build(context);
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
-      body: _buildBlock(
-        children: <Widget>[
-          SizedBox(
-            width: _kTabWidth,
-            child: Column(
-              children: [
-                _header(context),
-                Flexible(child: _listView(tabs: _settingTabs())),
-              ],
-            ),
-          ),
-          const VerticalDivider(width: 1),
-          Expanded(
-            child: Container(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              child: PageView(
-                controller: controller,
-                physics: NeverScrollableScrollPhysics(),
-                children: _children(),
+      backgroundColor: Colors.transparent,
+      body: NeoGlassBackground(
+        child: _buildBlock(
+          children: <Widget>[
+            Container(
+              width: _kTabWidth,
+              color: NeoGlassColors.glassSurface(context, opacity: 0.56),
+              child: Column(
+                children: [
+                  _header(context),
+                  Flexible(child: _listView(tabs: _settingTabs())),
+                ],
               ),
             ),
-          )
-        ],
+            VerticalDivider(
+              width: 1,
+              color: NeoGlassColors.glassHairline(context),
+            ),
+            Expanded(
+              child: Container(
+                color: NeoGlassColors.glassSurface(context, opacity: 0.34),
+                child: PageView(
+                  controller: controller,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: _children(),
+                ),
+              ),
+            )
+          ],
+        ),
       ),
     );
   }
@@ -2608,43 +2615,100 @@ class _AboutState extends State<_About> {
       final scrollController = ScrollController();
       return SingleChildScrollView(
         controller: scrollController,
-        child: _Card(title: '关于 LanDesk (局域网专用版)', children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 8.0),
-              SelectionArea(
-                  child: Text('版本: LanDesk $version (LAN-Only Host)')
-                      .marginSymmetric(vertical: 4.0)),
-              SelectionArea(
-                  child: Text('构建日期: $buildDate')
-                      .marginSymmetric(vertical: 4.0)),
-              const Text(
-                '通信模式: 纯局域网直连 (TCP 21118) + 自动发现 (UDP 21119)\n已移除公网 ID/中继服务器、云端账号与自动更新检查。',
-                style: TextStyle(height: 1.5),
-              ).marginSymmetric(vertical: 6.0),
-              Container(
-                decoration: BoxDecoration(
-                  color: MyTheme.accent,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                padding:
-                    const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-                child: SelectionArea(
-                    child: Row(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: NeoGlassCard(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Expanded(
-                      child: Text(
-                        '基于开源 RustDesk 核心二次精简定制 · $license',
-                        style: const TextStyle(color: Colors.white),
-                      ),
+                    const NeoAppIcon(size: 52),
+                    const SizedBox(width: 14),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              'NeoDesk',
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                color: NeoGlassColors.primaryText(context),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const NeoGlassBadge(
+                              label: '仅局域网',
+                              color: NeoGlassColors.accent,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '版本 $version · 局域网专用被控端',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: NeoGlassColors.secondaryText(context),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
-                )),
-              ).marginSymmetric(vertical: 4.0)
-            ],
-          ).marginOnly(left: _kContentHMargin)
-        ]),
+                ),
+                const SizedBox(height: 18),
+                Divider(height: 1, color: NeoGlassColors.glassHairline(context)),
+                const SizedBox(height: 14),
+                SelectionArea(
+                  child: Text(
+                    '构建日期：$buildDate',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: NeoGlassColors.primaryText(context),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '通信模式：纯局域网直连（TCP 21118）+ 自动发现（UDP 21119）\n已精简移除公网 ID/中继服务器、云端账号与自动更新检查。',
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.6,
+                    color: NeoGlassColors.secondaryText(context),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: NeoGlassColors.accentGradient,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.verified_user_outlined,
+                          size: 18, color: Colors.white),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '基于开源 RustDesk 核心精简定制 · $license',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     });
   }

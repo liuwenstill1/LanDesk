@@ -1,10 +1,13 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../common/neo_glass_theme.dart';
 import '../../models/model.dart';
 import 'touch_settings.dart';
 
-/// Draggable edge-snapping floating control orb for mobile remote sessions.
+/// Draggable edge-snapping floating control orb for NeoDesk mobile remote sessions.
 /// Provides 1-tap switching between Trackpad / Direct Touch, Keyboard dock,
 /// canvas reset, orientation toggle, live sensitivity tuning, and full menu.
 class QuickControlBall extends StatefulWidget {
@@ -75,7 +78,8 @@ class _QuickControlBallState extends State<QuickControlBall> {
       final box = _containerKey.currentContext?.findRenderObject();
       if (box is RenderBox && box.hasSize) {
         final pos = box.localToGlobal(Offset.zero);
-        final rect = Rect.fromLTWH(pos.dx, pos.dy, box.size.width, box.size.height);
+        final rect =
+            Rect.fromLTWH(pos.dx, pos.dy, box.size.width, box.size.height);
         if (_blockedRect != rect) {
           _clearBlockedRect();
           _blockedRect = rect;
@@ -97,8 +101,9 @@ class _QuickControlBallState extends State<QuickControlBall> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: NeoGlassColors.canvasTop,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => _TouchTuningSheet(
         settings: widget.settings,
@@ -117,7 +122,7 @@ class _QuickControlBallState extends State<QuickControlBall> {
     bool highlighted = false,
   }) {
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       onTap: () {
         _haptic();
         onTap();
@@ -130,13 +135,17 @@ class _QuickControlBallState extends State<QuickControlBall> {
             Icon(
               icon,
               size: 19,
-              color: highlighted ? const Color(0xFF60A5FA) : Colors.white,
+              color: highlighted
+                  ? NeoGlassColors.accent
+                  : NeoGlassColors.inkPrimary,
             ),
             const SizedBox(height: 2),
             Text(
               label,
               style: TextStyle(
-                color: highlighted ? const Color(0xFF93C5FD) : Colors.white70,
+                color: highlighted
+                    ? NeoGlassColors.accent
+                    : NeoGlassColors.inkSecondary,
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
               ),
@@ -156,7 +165,8 @@ class _QuickControlBallState extends State<QuickControlBall> {
 
     final size = MediaQuery.of(context).size;
     final safeHeight = (size.height - _kOrbSize - 110).clamp(40.0, size.height);
-    final topPx = (_topFraction * safeHeight + 44).clamp(24.0, size.height - 96);
+    final topPx =
+        (_topFraction * safeHeight + 44).clamp(24.0, size.height - 96);
     final isTouchMode = widget.ffi.ffiModel.touchMode;
 
     _scheduleSyncBlockedRect();
@@ -180,30 +190,43 @@ class _QuickControlBallState extends State<QuickControlBall> {
         width: _kOrbSize,
         height: _kOrbSize,
         decoration: BoxDecoration(
-          color: _expanded
-              ? const Color(0xEE2563EB)
-              : const Color(0xCC181C26),
           shape: BoxShape.circle,
-          border: Border.all(
-            color: _expanded
-                ? const Color(0xFF93C5FD)
-                : Colors.white.withOpacity(0.28),
-            width: 1.4,
-          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.35),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
+              color: _expanded
+                  ? NeoGlassColors.accent.withOpacity(0.32)
+                  : const Color(0xFF0F172A).withOpacity(0.18),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
-        child: Icon(
-          _expanded
-              ? Icons.close_rounded
-              : (isTouchMode ? Icons.touch_app_rounded : Icons.mouse_rounded),
-          color: Colors.white,
-          size: 21,
+        child: ClipOval(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: _expanded ? NeoGlassColors.accentGradient : null,
+                color: _expanded ? null : Colors.white.withOpacity(0.84),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: _expanded
+                      ? Colors.white.withOpacity(0.55)
+                      : Colors.white.withOpacity(0.95),
+                  width: 1.3,
+                ),
+              ),
+              child: Icon(
+                _expanded
+                    ? Icons.close_rounded
+                    : (isTouchMode
+                        ? Icons.touch_app_rounded
+                        : Icons.mouse_rounded),
+                color: _expanded ? Colors.white : NeoGlassColors.accent,
+                size: 21,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -213,71 +236,84 @@ class _QuickControlBallState extends State<QuickControlBall> {
         left: _dockedRight ? 0 : 8,
         right: _dockedRight ? 8 : 0,
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       decoration: BoxDecoration(
-        color: const Color(0xEB151820),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.18)),
+        borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.4),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: const Color(0xFF0F172A).withOpacity(0.16),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _actionIcon(
-              icon: isTouchMode ? Icons.touch_app_rounded : Icons.mouse_rounded,
-              label: isTouchMode ? '直触中' : '触控板',
-              highlighted: true,
-              onTap: () {
-                widget.onToggleTouchMode();
-                setState(() {});
-              },
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.86),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.2),
             ),
-            _actionIcon(
-              icon: Icons.keyboard_rounded,
-              label: '键盘',
-              onTap: () {
-                setState(() => _expanded = false);
-                widget.onToggleKeyboard();
-              },
+            child: Material(
+              color: Colors.transparent,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _actionIcon(
+                    icon: isTouchMode
+                        ? Icons.touch_app_rounded
+                        : Icons.mouse_rounded,
+                    label: isTouchMode ? '直触中' : '触控板',
+                    highlighted: true,
+                    onTap: () {
+                      widget.onToggleTouchMode();
+                      setState(() {});
+                    },
+                  ),
+                  _actionIcon(
+                    icon: Icons.keyboard_rounded,
+                    label: '键盘',
+                    onTap: () {
+                      setState(() => _expanded = false);
+                      widget.onToggleKeyboard();
+                    },
+                  ),
+                  _actionIcon(
+                    icon: Icons.fit_screen_rounded,
+                    label: '复位',
+                    onTap: () {
+                      setState(() => _expanded = false);
+                      widget.onResetCanvas();
+                    },
+                  ),
+                  _actionIcon(
+                    icon: Icons.screen_rotation_rounded,
+                    label: '旋屏',
+                    onTap: () {
+                      setState(() => _expanded = false);
+                      widget.onToggleOrientation();
+                    },
+                  ),
+                  _actionIcon(
+                    icon: Icons.tune_rounded,
+                    label: '手感',
+                    onTap: _openTuningSheet,
+                  ),
+                  _actionIcon(
+                    icon: Icons.more_horiz_rounded,
+                    label: '菜单',
+                    onTap: () {
+                      setState(() => _expanded = false);
+                      widget.onToggleBottomBar();
+                    },
+                  ),
+                ],
+              ),
             ),
-            _actionIcon(
-              icon: Icons.fit_screen_rounded,
-              label: '复位',
-              onTap: () {
-                setState(() => _expanded = false);
-                widget.onResetCanvas();
-              },
-            ),
-            _actionIcon(
-              icon: Icons.screen_rotation_rounded,
-              label: '旋屏',
-              onTap: () {
-                setState(() => _expanded = false);
-                widget.onToggleOrientation();
-              },
-            ),
-            _actionIcon(
-              icon: Icons.tune_rounded,
-              label: '手感',
-              onTap: _openTuningSheet,
-            ),
-            _actionIcon(
-              icon: Icons.more_horiz_rounded,
-              label: '菜单',
-              onTap: () {
-                setState(() => _expanded = false);
-                widget.onToggleBottomBar();
-              },
-            ),
-          ],
+          ),
         ),
       ),
     );

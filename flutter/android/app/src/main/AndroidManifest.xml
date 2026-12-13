@@ -30,8 +30,8 @@
     <application
         android:name=".MainApplication"
         android:icon="@mipmap/ic_launcher"
-        android:label="LanDesk"
-        android:roundIcon="@mipmap/ic_launcher"
+        android:label="NeoDesk"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true">
 
         <receiver
@@ -42,7 +42,7 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <!--ACTION_BOOT_COMPLETED for debug test on no root device-->
-                <action android:name="com.landesk.remote.DEBUG_BOOT_COMPLETED" />
+                <action android:name="com.neodesk.remote.DEBUG_BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 
@@ -50,7 +50,7 @@
             android:name=".InputService"
             android:enabled="true"
             android:exported="false"
-            android:label="LanDesk Input"
+            android:label="NeoDesk Input"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -80,7 +80,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="landesk" />
+                <data android:scheme="neodesk" />
             </intent-filter>
         </activity>
 

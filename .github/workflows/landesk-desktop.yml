@@ -1,4 +1,4 @@
-name: Build LanDesk Desktop (Win x64 + macOS Intel)
+name: Build NeoDesk Desktop (Win x64 + macOS Intel)
 
 on:
   workflow_dispatch:
@@ -131,7 +131,7 @@ jobs:
             exit 1
           fi
 
-      - name: Build LanDesk Windows x64
+      - name: Build NeoDesk Windows x64
         run: |
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
           mv ./flutter/build/windows/x64/runner/Release ./rustdesk
@@ -167,14 +167,14 @@ jobs:
           pip3 install -r requirements.txt
           python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
           popd
-          cp ./target/release/rustdesk-portable-packer.exe ./dist/LanDesk-${{ env.VERSION }}-windows-x64.exe
-          powershell -Command "Compress-Archive -Path './rustdesk/*' -DestinationPath './dist/LanDesk-${{ env.VERSION }}-windows-x64-portable.zip' -Force"
+          cp ./target/release/rustdesk-portable-packer.exe ./dist/NeoDesk-${{ env.VERSION }}-windows-x64.exe
+          powershell -Command "Compress-Archive -Path './rustdesk/*' -DestinationPath './dist/NeoDesk-${{ env.VERSION }}-windows-x64-portable.zip' -Force"
           ls -lh ./dist
 
       - name: Upload Windows x64 artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: landesk-windows-x64
+          name: neodesk-windows-x64
           path: ./dist/
           if-no-files-found: error
 
@@ -257,7 +257,7 @@ jobs:
             exit 1
           fi
 
-      - name: Build LanDesk macOS Intel
+      - name: Build NeoDesk macOS Intel
         run: |
           ./build.py --flutter --hwcodec --unix-file-copy-paste
 
@@ -269,18 +269,18 @@ jobs:
           CREATE_DMG="$(readlink -f "$CREATE_DMG")"
           sed -i '' -e 's/MAXIMUM_UNMOUNTING_ATTEMPTS=3/MAXIMUM_UNMOUNTING_ATTEMPTS=7/' "$CREATE_DMG"
           create-dmg \
-            --volname "LanDesk" \
+            --volname "NeoDesk" \
             --icon "RustDesk.app" 200 190 \
             --hide-extension "RustDesk.app" \
             --window-size 800 400 \
             --app-drop-link 600 185 \
-            "LanDesk-${{ env.VERSION }}-macos-intel.dmg" \
+            "NeoDesk-${{ env.VERSION }}-macos-intel.dmg" \
             "$APP_PATH"
-          ls -lh "LanDesk-${{ env.VERSION }}-macos-intel.dmg"
+          ls -lh "NeoDesk-${{ env.VERSION }}-macos-intel.dmg"
 
       - name: Upload macOS Intel DMG
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: landesk-macos-intel
-          path: LanDesk-${{ env.VERSION }}-macos-intel.dmg
+          name: neodesk-macos-intel
+          path: NeoDesk-${{ env.VERSION }}-macos-intel.dmg
           if-no-files-found: error

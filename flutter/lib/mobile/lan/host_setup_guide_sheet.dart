@@ -53,7 +53,7 @@ class _HostSetupGuideSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '电脑端连接指引',
+                            'NeoDesk 电脑端连接指引',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
@@ -61,7 +61,7 @@ class _HostSetupGuideSheet extends StatelessWidget {
                           ),
                           SizedBox(height: 2),
                           Text(
-                            '推荐使用 LanDesk 电脑端（默认开启局域网直连）；也兼容官方 RustDesk 1.5.5',
+                            '安装 NeoDesk 电脑端即开箱支持局域网直连，也兼容官方 RustDesk 1.5.5',
                             style: TextStyle(fontSize: 12, color: Colors.grey),
                           ),
                         ],
