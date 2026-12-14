@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common/neo_glass_theme.dart';
 import 'package:flutter_hbb/mobile/lan/lan_home_page.dart';
@@ -73,31 +71,26 @@ class HomePageState extends State<HomePage> {
           extendBody: true,
           appBar: PreferredSize(
             preferredSize: const Size.fromHeight(62),
-            child: ClipRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: NeoGlassColors.glassSurface(context, opacity: 0.68),
-                    border: Border(
-                      bottom: BorderSide(
-                        color: NeoGlassColors.glassHairline(context),
-                        width: 0.8,
-                      ),
-                    ),
+            child: Container(
+              decoration: BoxDecoration(
+                color: NeoGlassColors.glassSurface(context, opacity: 0.78),
+                border: Border(
+                  bottom: BorderSide(
+                    color: NeoGlassColors.glassHairline(context),
+                    width: 0.8,
                   ),
-                  child: SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          appTitle(),
-                          const Spacer(),
-                          ...currentPage.appBarActions,
-                        ],
-                      ),
-                    ),
+                ),
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      appTitle(),
+                      const Spacer(),
+                      ...currentPage.appBarActions,
+                    ],
                   ),
                 ),
               ),
@@ -108,7 +101,7 @@ class HomePageState extends State<HomePage> {
               ? SafeArea(
                   top: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(28, 6, 28, 12),
+                    padding: const EdgeInsets.fromLTRB(40, 6, 40, 12),
                     child: _NeoGlassBottomNav(
                       key: navigationBarKey,
                       pages: _pages,
@@ -131,7 +124,7 @@ class HomePageState extends State<HomePage> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const NeoAppIcon(size: 32),
+        const NeoAppIcon(size: 34),
         const SizedBox(width: 10),
         Text(
           'NeoDesk',
@@ -139,13 +132,8 @@ class HomePageState extends State<HomePage> {
             fontSize: 19,
             fontWeight: FontWeight.w700,
             color: NeoGlassColors.primaryText(context),
-            letterSpacing: -0.2,
+            letterSpacing: -0.3,
           ),
-        ),
-        const SizedBox(width: 8),
-        const NeoGlassBadge(
-          label: '局域网',
-          color: NeoGlassColors.accent,
         ),
       ],
     );
@@ -168,81 +156,98 @@ class _NeoGlassBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
+      height: 56,
+      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: isDark
+              ? const [Color(0xFF243048), Color(0xFF1D273B)]
+              : [
+                  Colors.white.withOpacity(0.95),
+                  const Color(0xFFF6F8FD).withOpacity(0.92),
+                ],
+        ),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withOpacity(0.10)
+              : const Color(0xFF8295C6).withOpacity(0.16),
+          width: 1.0,
+        ),
         boxShadow: [
           BoxShadow(
             color: isDark
                 ? Colors.black.withOpacity(0.32)
-                : const Color(0xFF1E3A5F).withOpacity(0.10),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
+                : NeoGlassColors.shadowTint.withOpacity(0.16),
+            blurRadius: 20,
+            spreadRadius: -4,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: Container(
-            height: 58,
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              color: NeoGlassColors.glassSurface(context, opacity: 0.80),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(
-                color: NeoGlassColors.glassBorder(context),
-                width: 1.1,
-              ),
-            ),
-            child: Row(
-              children: List.generate(pages.length, (index) {
-                final page = pages[index];
-                final active = index == selectedIndex;
-                return Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => onSelect(index),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      curve: Curves.easeOutCubic,
-                      decoration: BoxDecoration(
-                        gradient: active ? NeoGlassColors.accentGradient : null,
-                        borderRadius: BorderRadius.circular(22),
+      child: Row(
+        children: List.generate(pages.length, (index) {
+          final page = pages[index];
+          final active = index == selectedIndex;
+          final activeFg = isDark
+              ? const Color(0xFFDDE6FF)
+              : NeoGlassColors.accentDeep;
+          return Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSelect(index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                decoration: BoxDecoration(
+                  gradient: active
+                      ? LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: isDark
+                              ? const [Color(0xFF394B8B), Color(0xFF2D3C73)]
+                              : const [Color(0xFFEEF2FE), Color(0xFFE3EAFF)],
+                        )
+                      : null,
+                  borderRadius: BorderRadius.circular(22),
+                  border: active
+                      ? Border.all(
+                          color: NeoGlassColors.accent.withOpacity(0.22),
+                          width: 0.8,
+                        )
+                      : null,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconTheme(
+                      data: IconThemeData(
+                        size: 19,
+                        color: active
+                            ? activeFg
+                            : NeoGlassColors.secondaryText(context),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          IconTheme(
-                            data: IconThemeData(
-                              size: 20,
-                              color: active
-                                  ? Colors.white
-                                  : NeoGlassColors.secondaryText(context),
-                            ),
-                            child: page.icon,
-                          ),
-                          const SizedBox(width: 7),
-                          Text(
-                            page.title,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight:
-                                  active ? FontWeight.w700 : FontWeight.w500,
-                              color: active
-                                  ? Colors.white
-                                  : NeoGlassColors.secondaryText(context),
-                            ),
-                          ),
-                        ],
+                      child: page.icon,
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      page.title,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                        color: active
+                            ? activeFg
+                            : NeoGlassColors.secondaryText(context),
                       ),
                     ),
-                  ),
-                );
-              }),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+        }),
       ),
     );
   }

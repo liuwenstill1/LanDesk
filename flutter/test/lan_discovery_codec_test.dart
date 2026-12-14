@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_hbb/mobile/lan/lan_discovery_codec.dart';
 import 'package:flutter_hbb/mobile/lan/lan_host.dart';
+import 'package:flutter_hbb/mobile/lan/lan_scanner_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -234,6 +235,47 @@ void main() {
         expect(loaded.length, 1);
         expect(loaded.first.alias, 'Mac办公本');
         expect(loaded.first.osPlatform, LanHostPlatform.macos);
+      } finally {
+        await tempDir.delete(recursive: true);
+      }
+    });
+
+    test('parseLanSubnetPrefix normalizes CIDR, wildcard, 3-octet, and 4-octet inputs', () {
+      expect(parseLanSubnetPrefix('192.168.10.0/24'), '192.168.10');
+      expect(parseLanSubnetPrefix('192.168.10.55/24'), '192.168.10');
+      expect(parseLanSubnetPrefix('192.168.10'), '192.168.10');
+      expect(parseLanSubnetPrefix('192.168.10.'), '192.168.10');
+      expect(parseLanSubnetPrefix('192.168.10.*'), '192.168.10');
+      expect(parseLanSubnetPrefix('10.0.5.1'), '10.0.5');
+      expect(parseLanSubnetPrefix('172.16.2.0/24'), '172.16.2');
+      expect(formatSubnetCidr('192.168.10'), '192.168.10.0/24');
+
+      // Invalid or disallowed ranges
+      expect(parseLanSubnetPrefix(''), isNull);
+      expect(parseLanSubnetPrefix('127.0.0.1'), isNull);
+      expect(parseLanSubnetPrefix('0.0.0.0/24'), isNull);
+      expect(parseLanSubnetPrefix('224.0.0.1'), isNull);
+      expect(parseLanSubnetPrefix('192.168.300.0/24'), isNull);
+      expect(parseLanSubnetPrefix('192.168'), isNull);
+      expect(parseLanSubnetPrefix('192.168.1.0/99'), isNull);
+    });
+
+    test('parseLanSubnetPrefixes splits mixed separators and deduplicates', () {
+      final parsed = parseLanSubnetPrefixes(
+        '192.168.10.0/24, 10.0.1.*；192.168.10.99\n172.16.8 invalid',
+      );
+      expect(parsed, equals(['192.168.10', '10.0.1', '172.16.8']));
+    });
+
+    test('LanSubnetStore saves and loads custom subnets atomically', () async {
+      final tempDir = await Directory.systemTemp.createTemp('neodesk_subnet_test_');
+      try {
+        final store = LanSubnetStore(
+          fileResolver: () async => File('${tempDir.path}/subnets.json'),
+        );
+        expect(await store.load(), isEmpty);
+        await store.save(['192.168.10', '10.0.1']);
+        expect(await store.load(), equals(['192.168.10', '10.0.1']));
       } finally {
         await tempDir.delete(recursive: true);
       }

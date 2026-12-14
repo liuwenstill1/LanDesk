@@ -319,3 +319,51 @@ class LanHostStore {
     await tmp.rename(file.path);
   }
 }
+
+/// Persists user-configured custom `/24` LAN scan subnet prefixes (e.g. `192.168.10`).
+class LanSubnetStore {
+  final Future<File> Function()? _fileResolver;
+
+  const LanSubnetStore({Future<File> Function()? fileResolver})
+      : _fileResolver = fileResolver;
+
+  Future<File> _resolveFile() async {
+    if (_fileResolver != null) {
+      return _fileResolver!();
+    }
+    final dir = await getApplicationDocumentsDirectory();
+    return File('${dir.path}/neodesk_subnets.json');
+  }
+
+  Future<List<String>> load() async {
+    try {
+      final file = await _resolveFile();
+      if (!await file.exists()) {
+        return <String>[];
+      }
+      final content = await file.readAsString();
+      if (content.trim().isEmpty) {
+        return <String>[];
+      }
+      final decoded = jsonDecode(content);
+      if (decoded is! List) {
+        return <String>[];
+      }
+      return decoded
+          .whereType<String>()
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return <String>[];
+    }
+  }
+
+  Future<void> save(List<String> prefixes) async {
+    final file = await _resolveFile();
+    await file.parent.create(recursive: true);
+    final tmp = File('${file.path}.tmp');
+    await tmp.writeAsString(jsonEncode(prefixes), flush: true);
+    await tmp.rename(file.path);
+  }
+}

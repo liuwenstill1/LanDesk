@@ -14,6 +14,7 @@ class LanHomeController {
   Future<void> Function()? refresh;
   Future<void> Function()? deepScan;
   VoidCallback? openAddDialog;
+  VoidCallback? openSubnetSheet;
   VoidCallback? openGuide;
 }
 
@@ -25,27 +26,29 @@ class LanHomePage extends StatefulWidget implements PageShape {
   final LanHomeController controller;
 
   @override
-  final String title = '局域网';
+  final String title = '设备';
 
   @override
-  final Widget icon = const Icon(Icons.devices_rounded);
+  final Widget icon = const Icon(Icons.desktop_windows_rounded);
 
   @override
   List<Widget> get appBarActions => [
-        IconButton(
-          tooltip: '连接指引',
-          icon: const Icon(Icons.help_outline_rounded, size: 22),
-          onPressed: () => controller.openGuide?.call(),
+        NeoIconButton(
+          tooltip: '自定义网段',
+          icon: Icons.lan_outlined,
+          onPressed: () => controller.openSubnetSheet?.call(),
         ),
-        IconButton(
-          tooltip: '手动添加 IP',
-          icon: const Icon(Icons.add_circle_outline_rounded, size: 22),
-          onPressed: () => controller.openAddDialog?.call(),
-        ),
-        IconButton(
+        const SizedBox(width: 8),
+        NeoIconButton(
           tooltip: '刷新扫描',
-          icon: const Icon(Icons.refresh_rounded, size: 22),
+          icon: Icons.radar_rounded,
           onPressed: () => controller.refresh?.call(),
+        ),
+        const SizedBox(width: 8),
+        NeoIconButton(
+          tooltip: '手动添加 IP',
+          icon: Icons.add_rounded,
+          onPressed: () => controller.openAddDialog?.call(),
         ),
       ];
 
@@ -53,18 +56,26 @@ class LanHomePage extends StatefulWidget implements PageShape {
   State<LanHomePage> createState() => _LanHomePageState();
 }
 
+enum _HostFilter { all, windows, macos }
+
 class _LanHomePageState extends State<LanHomePage> {
   final LanHostStore _store = const LanHostStore();
+  final LanSubnetStore _subnetStore = const LanSubnetStore();
   final LanScannerService _scanner = const LanScannerService();
+  final TextEditingController _searchController = TextEditingController();
 
   List<LanHost> _hosts = <LanHost>[];
+  List<String> _customSubnets = <String>[];
   LanNetworkInfo? _networkInfo;
   bool _loadingInitial = true;
   bool _isScanning = false;
   bool _isDeepScanning = false;
   int _deepScanDone = 0;
   int _deepScanTotal = 0;
+  int _deepScanSubnetCount = 1;
   int _scanGeneration = 0;
+  String _searchQuery = '';
+  _HostFilter _filter = _HostFilter.all;
 
   @override
   void initState() {
@@ -80,6 +91,7 @@ class _LanHomePageState extends State<LanHomePage> {
       oldWidget.controller.refresh = null;
       oldWidget.controller.deepScan = null;
       oldWidget.controller.openAddDialog = null;
+      oldWidget.controller.openSubnetSheet = null;
       oldWidget.controller.openGuide = null;
       _attachController();
     }
@@ -90,14 +102,17 @@ class _LanHomePageState extends State<LanHomePage> {
     widget.controller.refresh = null;
     widget.controller.deepScan = null;
     widget.controller.openAddDialog = null;
+    widget.controller.openSubnetSheet = null;
     widget.controller.openGuide = null;
+    _searchController.dispose();
     super.dispose();
   }
 
   void _attachController() {
     widget.controller.refresh = _runFastScan;
-    widget.controller.deepScan = _runDeepSubnetScan;
+    widget.controller.deepScan = () => _runDeepSubnetScan();
     widget.controller.openAddDialog = () => _showAddOrEditDialog();
+    widget.controller.openSubnetSheet = _showCustomSubnetsSheet;
     widget.controller.openGuide = () => showHostSetupGuideSheet(context);
   }
 
@@ -115,10 +130,12 @@ class _LanHomePageState extends State<LanHomePage> {
 
   Future<void> _initLoadAndScan() async {
     final saved = await _store.load();
+    final savedSubnets = await _subnetStore.load();
     final netInfo = await _scanner.detectNetworkInfo();
     if (!mounted) return;
     setState(() {
       _hosts = List<LanHost>.from(saved)..sort(compareLanHosts);
+      _customSubnets = savedSubnets;
       _networkInfo = netInfo;
       _loadingInitial = false;
     });
@@ -162,18 +179,20 @@ class _LanHomePageState extends State<LanHomePage> {
         });
       }
 
-      // Kick off UDP 21119 broadcast discovery and probe each responder's 21118 port.
+      // Kick off UDP 21119 broadcast discovery (including custom subnets) and probe 21118.
       final probeFutures = <Future<void>>[];
       final probedKeys = <String>{};
 
       Future<void> probeHostEntry(String ip, int port, String rustdeskId) async {
-        final targetKey = LanHost.makeKey(ip: ip, port: port, rustdeskId: rustdeskId);
+        final targetKey =
+            LanHost.makeKey(ip: ip, port: port, rustdeskId: rustdeskId);
         if (!probedKeys.add(targetKey)) return;
         final latency = await _scanner.probeDirectPort(ip, port);
         if (!mounted || gen != _scanGeneration) return;
         setState(() {
           working = working.map((h) {
-            final matchesId = rustdeskId.isNotEmpty && h.rustdeskId == rustdeskId;
+            final matchesId =
+                rustdeskId.isNotEmpty && h.rustdeskId == rustdeskId;
             final matchesAddr = h.ip == ip && h.port == port;
             if (matchesId || matchesAddr) {
               return h.copyWith(
@@ -199,6 +218,7 @@ class _LanHomePageState extends State<LanHomePage> {
 
       await _scanner.discoverRustDeskHosts(
         selfId: selfId,
+        extraSubnetPrefixes: _customSubnets,
         timeout: const Duration(milliseconds: 1800),
         onFound: (found) {
           if (!mounted || gen != _scanGeneration) return;
@@ -218,7 +238,8 @@ class _LanHomePageState extends State<LanHomePage> {
             discoveredOnline: true,
           );
           setState(() {
-            working = mergeDiscoveredHost(working, discovered)..sort(compareLanHosts);
+            working = mergeDiscoveredHost(working, discovered)
+              ..sort(compareLanHosts);
             _hosts = working;
           });
           probeFutures.add(probeHostEntry(
@@ -240,15 +261,35 @@ class _LanHomePageState extends State<LanHomePage> {
     }
   }
 
-  Future<void> _runDeepSubnetScan() async {
+  /// Deep-scans TCP 21118 across the current Wi-Fi subnet plus any saved custom
+  /// subnets (or only [onlySubnets] when explicitly requested).
+  Future<void> _runDeepSubnetScan({List<String>? onlySubnets}) async {
     if (_isDeepScanning) return;
     final netInfo = await _scanner.detectNetworkInfo();
-    final prefix = netInfo.subnetPrefix;
-    if (prefix == null || prefix.isEmpty) {
+    final targetPrefixes = <String>[];
+    final seen = <String>{};
+
+    if (onlySubnets != null && onlySubnets.isNotEmpty) {
+      for (final s in onlySubnets) {
+        final p = parseLanSubnetPrefix(s);
+        if (p != null && seen.add(p)) targetPrefixes.add(p);
+      }
+    } else {
+      final autoPrefix = netInfo.subnetPrefix;
+      if (autoPrefix != null && autoPrefix.isNotEmpty && seen.add(autoPrefix)) {
+        targetPrefixes.add(autoPrefix);
+      }
+      for (final s in _customSubnets) {
+        final p = parseLanSubnetPrefix(s);
+        if (p != null && seen.add(p)) targetPrefixes.add(p);
+      }
+    }
+
+    if (targetPrefixes.isEmpty) {
       if (mounted) {
         setState(() => _networkInfo = netInfo);
       }
-      _showMessage('未检测到局域网 Wi-Fi，请确认手机与电脑在同一局域网');
+      _showMessage('未检测到局域网 Wi-Fi，可先点击右上角添加自定义网段');
       return;
     }
 
@@ -257,14 +298,16 @@ class _LanHomePageState extends State<LanHomePage> {
       _networkInfo = netInfo;
       _isDeepScanning = true;
       _deepScanDone = 0;
-      _deepScanTotal = 254;
+      _deepScanTotal = targetPrefixes.length * 254;
+      _deepScanSubnetCount = targetPrefixes.length;
     });
 
     try {
-      final openIps = await _scanner.scanSubnetForDirectPort(
-        subnetPrefix: prefix,
+      final openIps = await _scanner.scanSubnetsForDirectPort(
+        subnetPrefixes: targetPrefixes,
         port: kRustDeskDirectPort,
-        excludeIp: netInfo.localIp,
+        excludeIps: netInfo.allLocalIps.toSet(),
+        concurrency: targetPrefixes.length > 1 ? 48 : 36,
         onProgress: (done, total) {
           if (!mounted || gen != _scanGeneration) return;
           setState(() {
@@ -295,10 +338,13 @@ class _LanHomePageState extends State<LanHomePage> {
       });
       await _store.save(working);
 
+      final rangeDesc = targetPrefixes.length == 1
+          ? formatSubnetCidr(targetPrefixes.first)
+          : '${targetPrefixes.length} 个网段';
       if (openIps.isEmpty) {
-        _showMessage('网段 $prefix.0/24 未扫到开放 21118 端口的主机，请检查电脑防火墙与直连开关');
+        _showMessage('$rangeDesc 未扫到开放 21118 端口的主机，请检查电脑防火墙与直连开关');
       } else {
-        _showMessage('深度扫描完成，发现 ${openIps.length} 台支持直连的主机');
+        _showMessage('深度扫描完成（$rangeDesc），发现 ${openIps.length} 台可直连电脑');
       }
     } finally {
       if (mounted && gen == _scanGeneration) {
@@ -805,97 +851,540 @@ class _LanHomePageState extends State<LanHomePage> {
     }
   }
 
-  Widget _buildStatusBanner(BuildContext context) {
+  Future<void> _showCustomSubnetsSheet() async {
+    final inputController = TextEditingController();
+    String? errorText;
+    final currentAuto = _networkInfo?.subnetPrefix;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final isDark = Theme.of(ctx).brightness == Brightness.dark;
+            final ink = NeoGlassColors.primaryText(ctx);
+            final subtle = NeoGlassColors.secondaryText(ctx);
+            final muted = NeoGlassColors.mutedText(ctx);
+
+            Future<void> addSubnets() async {
+              final raw = inputController.text.trim();
+              if (raw.isEmpty) {
+                setSheetState(() => errorText = '请输入网段，例如 192.168.10.0/24 或 10.0.1');
+                return;
+              }
+              final parsed = parseLanSubnetPrefixes(raw);
+              if (parsed.isEmpty) {
+                setSheetState(
+                    () => errorText = '格式无效，支持 192.168.10.0/24、192.168.10 或 10.0.1.*');
+                return;
+              }
+              final next = List<String>.from(_customSubnets);
+              var addedCount = 0;
+              for (final p in parsed) {
+                if (!next.contains(p)) {
+                  next.add(p);
+                  addedCount++;
+                }
+              }
+              await _subnetStore.save(next);
+              if (mounted) {
+                setState(() => _customSubnets = next);
+              }
+              inputController.clear();
+              setSheetState(() {
+                errorText = addedCount == 0 ? '该网段已在列表中' : null;
+              });
+            }
+
+            Future<void> removeSubnet(String prefix) async {
+              final next = _customSubnets.where((s) => s != prefix).toList();
+              await _subnetStore.save(next);
+              if (mounted) {
+                setState(() => _customSubnets = next);
+              }
+              setSheetState(() {});
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+              ),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF1A2234)
+                      : NeoGlassColors.canvasTop,
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(24)),
+                  border: Border.all(
+                    color: NeoGlassColors.glassBorder(ctx),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 36,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: muted.withOpacity(0.35),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Text(
+                              '自定义扫描网段',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: ink,
+                              ),
+                            ),
+                            const Spacer(),
+                            if (currentAuto != null && currentAuto.isNotEmpty)
+                              NeoGlassBadge(
+                                label: '当前 ${formatSubnetCidr(currentAuto)}',
+                                color: NeoGlassColors.success,
+                                showDot: true,
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '适用于跨路由器子网、公司多网段或虚拟局域网（如 EasyTier / Tailscale）。输入网段前缀即可扫描该段 21118 直连端口。',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: subtle,
+                            height: 1.45,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: NeoRecessedWell(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 2),
+                                child: TextField(
+                                  controller: inputController,
+                                  keyboardType: TextInputType.url,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontFamily: 'monospace',
+                                    color: ink,
+                                  ),
+                                  decoration: InputDecoration(
+                                    isDense: true,
+                                    border: InputBorder.none,
+                                    hintText: '例如 192.168.10.0/24 或 10.0.1',
+                                    hintStyle: TextStyle(
+                                      fontSize: 13,
+                                      color: muted,
+                                      fontFamily: 'monospace',
+                                    ),
+                                  ),
+                                  onSubmitted: (_) => addSubnets(),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            NeoGlassButton(
+                              label: '添加',
+                              icon: Icons.add_rounded,
+                              primary: true,
+                              compact: true,
+                              onPressed: addSubnets,
+                            ),
+                          ],
+                        ),
+                        if (errorText != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            errorText!,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: NeoGlassColors.danger,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 14),
+                        if (_customSubnets.isEmpty)
+                          NeoGlassCard(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(
+                              children: [
+                                Icon(Icons.info_outline_rounded,
+                                    size: 18, color: muted),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    '暂未添加自定义网段，深度扫描默认仅扫描当前 Wi-Fi 网段。',
+                                    style: TextStyle(fontSize: 12.5, color: subtle),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else ...[
+                          Text(
+                            '已保存的自定义网段（点标签可单独扫描）',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: subtle,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: _customSubnets.map((prefix) {
+                              return InputChip(
+                                label: Text(
+                                  formatSubnetCidr(prefix),
+                                  style: TextStyle(
+                                    fontFamily: 'monospace',
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: ink,
+                                  ),
+                                ),
+                                backgroundColor: isDark
+                                    ? const Color(0xFF243048)
+                                    : Colors.white,
+                                side: BorderSide(
+                                  color: NeoGlassColors.accent.withOpacity(0.28),
+                                ),
+                                deleteIconColor: subtle,
+                                onPressed: () {
+                                  Navigator.of(ctx).pop();
+                                  _runDeepSubnetScan(onlySubnets: <String>[prefix]);
+                                },
+                                onDeleted: () => removeSubnet(prefix),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: NeoGlassButton(
+                                label: '关闭',
+                                primary: false,
+                                onPressed: () => Navigator.of(ctx).pop(),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 2,
+                              child: NeoGlassButton(
+                                label: '立即扫描全部网段',
+                                icon: Icons.radar_rounded,
+                                primary: true,
+                                onPressed: () {
+                                  Navigator.of(ctx).pop();
+                                  _runDeepSubnetScan();
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    inputController.dispose();
+  }
+
+  List<LanHost> _filteredHosts() {
+    final q = _searchQuery.trim().toLowerCase();
+    return _hosts.where((h) {
+      if (_filter == _HostFilter.windows &&
+          h.osPlatform != LanHostPlatform.windows) {
+        return false;
+      }
+      if (_filter == _HostFilter.macos &&
+          h.osPlatform != LanHostPlatform.macos) {
+        return false;
+      }
+      if (q.isEmpty) return true;
+      return h.displayName.toLowerCase().contains(q) ||
+          h.ip.toLowerCase().contains(q) ||
+          h.hostname.toLowerCase().contains(q) ||
+          h.username.toLowerCase().contains(q);
+    }).toList();
+  }
+
+  Widget _buildTopControls(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final net = _networkInfo;
+    final hasLan = net?.hasLan == true;
     final readyCount =
         _hosts.where((h) => h.status == LanHostStatus.directReady).length;
-    final hasLan = net?.hasLan == true;
     final ink = NeoGlassColors.primaryText(context);
     final subtle = NeoGlassColors.secondaryText(context);
+    final muted = NeoGlassColors.mutedText(context);
+    final queryTrimmed = _searchQuery.trim();
+    final canQuickConnectIp = _isValidIpv4(queryTrimmed);
 
-    return NeoGlassCard(
-      margin: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-      padding: const EdgeInsets.all(16),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Compact live LAN status + Custom Subnet entry
           Row(
             children: [
-              NeoGlassBadge(
-                label: hasLan ? '局域网 ${net!.localIp}' : '未连接局域网 Wi-Fi',
-                color: hasLan ? NeoGlassColors.success : NeoGlassColors.warning,
-                showDot: true,
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: hasLan ? NeoGlassColors.success : NeoGlassColors.warning,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: (hasLan
+                              ? NeoGlassColors.success
+                              : NeoGlassColors.warning)
+                          .withOpacity(0.32),
+                      blurRadius: 4,
+                      spreadRadius: 1.5,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  hasLan ? '局域网直连 · ${net!.localIp}' : '未连接局域网 Wi-Fi',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: subtle,
+                    fontFamily: hasLan ? 'monospace' : null,
+                  ),
+                ),
               ),
               const Spacer(),
-              Text(
-                '在线 $readyCount / ${_hosts.length}',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: subtle,
+              GestureDetector(
+                onTap: _showCustomSubnetsSheet,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: _customSubnets.isNotEmpty
+                        ? NeoGlassColors.accent.withOpacity(0.12)
+                        : (isDark
+                            ? Colors.white.withOpacity(0.06)
+                            : Colors.white.withOpacity(0.75)),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: _customSubnets.isNotEmpty
+                          ? NeoGlassColors.accent.withOpacity(0.28)
+                          : NeoGlassColors.glassHairline(context),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.tune_rounded,
+                        size: 13,
+                        color: _customSubnets.isNotEmpty
+                            ? NeoGlassColors.accentDeep
+                            : subtle,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _customSubnets.isNotEmpty
+                            ? '网段 (${_customSubnets.length})'
+                            : '自定义网段',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: _customSubnets.isNotEmpty
+                              ? NeoGlassColors.accentDeep
+                              : subtle,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-          if (_isScanning || _isDeepScanning) ...[
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: _isDeepScanning && _deepScanTotal > 0
-                    ? _deepScanDone / _deepScanTotal
-                    : null,
-                minHeight: 4,
-                backgroundColor: NeoGlassColors.accent.withOpacity(0.14),
-                valueColor:
-                    const AlwaysStoppedAnimation<Color>(NeoGlassColors.accent),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _isDeepScanning
-                  ? '深度扫描当前网段 ($_deepScanDone/$_deepScanTotal)...'
-                  : '正在自动发现局域网内的 NeoDesk 主机...',
-              style: TextStyle(fontSize: 12, color: subtle),
-            ),
-          ] else ...[
-            const SizedBox(height: 12),
-            Row(
+          const SizedBox(height: 10),
+
+          // Recessed Search / Direct IP Well
+          NeoRecessedWell(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+            child: Row(
               children: [
-                Expanded(
-                  child: NeoGlassButton(
-                    label: '深度扫描',
-                    icon: Icons.radar_rounded,
-                    primary: false,
-                    compact: true,
-                    onPressed: _runDeepSubnetScan,
-                  ),
-                ),
+                Icon(Icons.search_rounded, size: 18, color: muted),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: NeoGlassButton(
-                    label: '添加 IP',
-                    icon: Icons.add_rounded,
+                  child: TextField(
+                    controller: _searchController,
+                    style: TextStyle(fontSize: 13.5, color: ink),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: InputBorder.none,
+                      hintText: '搜索设备或直接输入 IP 地址',
+                      hintStyle: TextStyle(fontSize: 13, color: muted),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                    ),
+                    onChanged: (v) => setState(() => _searchQuery = v),
+                    onSubmitted: (v) {
+                      final t = v.trim();
+                      if (_isValidIpv4(t)) {
+                        connect(context, t);
+                      }
+                    },
+                  ),
+                ),
+                if (canQuickConnectIp)
+                  NeoGlassButton(
+                    label: '直连',
                     primary: true,
                     compact: true,
-                    onPressed: () => _showAddOrEditDialog(),
+                    onPressed: () => connect(context, queryTrimmed),
+                  )
+                else if (_searchQuery.isNotEmpty)
+                  GestureDetector(
+                    onTap: () {
+                      _searchController.clear();
+                      setState(() => _searchQuery = '');
+                    },
+                    child: Icon(Icons.close_rounded, size: 17, color: muted),
                   ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Recessed Segmented Control (全部 / Windows / Mac)
+          NeoRecessedWell(
+            padding: const EdgeInsets.all(4),
+            borderRadius: 12,
+            child: Row(
+              children: [
+                _buildSegmentPill(
+                  context,
+                  label: '全部 (${_hosts.length})',
+                  active: _filter == _HostFilter.all,
+                  onTap: () => setState(() => _filter = _HostFilter.all),
                 ),
-                const SizedBox(width: 8),
-                InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => showHostSetupGuideSheet(context),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: NeoGlassColors.glassSurface(context, opacity: 0.6),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: NeoGlassColors.glassHairline(context),
+                _buildSegmentPill(
+                  context,
+                  label: 'Windows',
+                  active: _filter == _HostFilter.windows,
+                  onTap: () => setState(() => _filter = _HostFilter.windows),
+                ),
+                _buildSegmentPill(
+                  context,
+                  label: 'Mac',
+                  active: _filter == _HostFilter.macos,
+                  onTap: () => setState(() => _filter = _HostFilter.macos),
+                ),
+              ],
+            ),
+          ),
+
+          // Scanning progress banner or quick action row
+          if (_isScanning || _isDeepScanning) ...[
+            const SizedBox(height: 10),
+            NeoGlassCard(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              borderRadius: 14,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: _isDeepScanning && _deepScanTotal > 0
+                          ? _deepScanDone / _deepScanTotal
+                          : null,
+                      minHeight: 4,
+                      backgroundColor: NeoGlassColors.accent.withOpacity(0.14),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        NeoGlassColors.accent,
                       ),
                     ),
-                    child: Icon(Icons.menu_book_outlined, size: 17, color: ink),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _isDeepScanning
+                        ? '正在深度扫描 $_deepScanSubnetCount 个网段 ($_deepScanDone/$_deepScanTotal)...'
+                        : '正在自动发现局域网内的 NeoDesk 电脑...',
+                    style: TextStyle(fontSize: 12, color: subtle),
+                  ),
+                ],
+              ),
+            ),
+          ] else ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Text(
+                  '$readyCount 台可直连',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: muted,
+                  ),
+                ),
+                const Spacer(),
+                GestureDetector(
+                  onTap: () => _runDeepSubnetScan(),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.radar_rounded,
+                          size: 14, color: NeoGlassColors.accentDeep),
+                      const SizedBox(width: 4),
+                      const Text(
+                        '深度扫描网段',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: NeoGlassColors.accentDeep,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 14),
+                GestureDetector(
+                  onTap: () => showHostSetupGuideSheet(context),
+                  child: Text(
+                    '连接指引',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: subtle,
+                    ),
                   ),
                 ),
               ],
@@ -906,69 +1395,119 @@ class _LanHomePageState extends State<LanHomePage> {
     );
   }
 
+  Widget _buildSegmentPill(
+    BuildContext context, {
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          decoration: active
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(9),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: isDark
+                        ? const [Color(0xFF2A3650), Color(0xFF232E45)]
+                        : const [Color(0xFFFFFFFF), Color(0xFFF7F9FE)],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: isDark
+                          ? Colors.black.withOpacity(0.25)
+                          : NeoGlassColors.shadowTint.withOpacity(0.12),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                )
+              : null,
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              color: active
+                  ? NeoGlassColors.primaryText(context)
+                  : NeoGlassColors.secondaryText(context),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildEmptyState(BuildContext context) {
     final ink = NeoGlassColors.primaryText(context);
     final subtle = NeoGlassColors.secondaryText(context);
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
       children: [
         NeoGlassCard(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+          padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
           child: Column(
             children: [
-              const NeoAppIcon(size: 64),
-              const SizedBox(height: 16),
+              const NeoAppIcon(size: 62),
+              const SizedBox(height: 14),
               Text(
                 '暂未发现局域网电脑',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 17,
                   fontWeight: FontWeight.w700,
                   color: ink,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
-                '请确认 Win10 / Win11 / Mac 电脑与手机在同一 Wi-Fi 下，且电脑端已运行 NeoDesk。',
+                '请确认 Win10 / Win11 / Mac 电脑已运行 NeoDesk。跨子网或虚拟局域网可通过「自定义网段」扫描。',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: subtle, height: 1.55),
+                style: TextStyle(fontSize: 12.5, color: subtle, height: 1.55),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
                 child: NeoGlassButton(
-                  label: '重新扫描局域网',
-                  icon: Icons.refresh_rounded,
-                  primary: true,
-                  onPressed: _isScanning ? null : _runFastScan,
-                ),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: NeoGlassButton(
-                  label: '深度扫描当前网段 (21118)',
+                  label: '深度扫描网段 (21118)',
                   icon: Icons.radar_rounded,
-                  primary: false,
-                  onPressed: _isDeepScanning ? null : _runDeepSubnetScan,
+                  primary: true,
+                  onPressed: _isDeepScanning ? null : () => _runDeepSubnetScan(),
                 ),
               ),
               const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: NeoGlassButton(
-                  label: '手动输入电脑 IP 地址',
-                  icon: Icons.add_rounded,
-                  primary: false,
-                  onPressed: () => _showAddOrEditDialog(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextButton.icon(
-                onPressed: () => showHostSetupGuideSheet(context),
-                icon: const Icon(Icons.menu_book_outlined, size: 17),
-                label: const Text('查看电脑端连接指引'),
+              Row(
+                children: [
+                  Expanded(
+                    child: NeoGlassButton(
+                      label: '自定义网段',
+                      icon: Icons.lan_outlined,
+                      primary: false,
+                      compact: true,
+                      onPressed: _showCustomSubnetsSheet,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: NeoGlassButton(
+                      label: '手动添加 IP',
+                      icon: Icons.add_rounded,
+                      primary: false,
+                      compact: true,
+                      onPressed: () => _showAddOrEditDialog(),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -980,77 +1519,70 @@ class _LanHomePageState extends State<LanHomePage> {
   Widget _buildHostCard(BuildContext context, LanHost host) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final ink = NeoGlassColors.primaryText(context);
-    final subtle = NeoGlassColors.secondaryText(context);
+    final muted = NeoGlassColors.mutedText(context);
     final platform = host.osPlatform;
+    final isOffline = host.status == LanHostStatus.offline;
+    final isReady = host.status == LanHostStatus.directReady;
 
+    final List<Color> thumbColors;
     final Color osColor;
     final IconData osIcon;
     switch (platform) {
       case LanHostPlatform.windows:
+        thumbColors = isDark
+            ? const [Color(0xFF2B3A63), Color(0xFF213152)]
+            : const [Color(0xFFE7EEFF), Color(0xFFD8E5FD), Color(0xFFD2F0FB)];
         osColor = NeoGlassColors.accent;
         osIcon = Icons.desktop_windows_rounded;
         break;
       case LanHostPlatform.macos:
-        osColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF334155);
+        thumbColors = isDark
+            ? const [Color(0xFF333655), Color(0xFF262B45)]
+            : const [Color(0xFFEFEAFE), Color(0xFFE2E9FE), Color(0xFFFCEAF4)];
+        osColor = isDark ? const Color(0xFFC0CBE0) : const Color(0xFF5D6B84);
         osIcon = Icons.laptop_mac_rounded;
         break;
       case LanHostPlatform.linux:
-        osColor = const Color(0xFFEA580C);
+        thumbColors = isDark
+            ? const [Color(0xFF3E342D), Color(0xFF2F2824)]
+            : const [Color(0xFFFFF1E6), Color(0xFFFCE5D5)];
+        osColor = const Color(0xFFD98245);
         osIcon = Icons.terminal_rounded;
         break;
       case LanHostPlatform.unknown:
-        osColor = const Color(0xFF475569);
+        thumbColors = isDark
+            ? const [Color(0xFF2B3447), Color(0xFF222A3B)]
+            : const [Color(0xFFEAF0FC), Color(0xFFDFE7F7)];
+        osColor = NeoGlassColors.secondaryText(context);
         osIcon = Icons.computer_rounded;
         break;
     }
 
-    final Color statusColor;
-    final String statusText;
-    switch (host.status) {
-      case LanHostStatus.directReady:
-        statusColor = NeoGlassColors.success;
-        statusText =
-            host.latencyMs != null ? '可直连 · ${host.latencyMs}ms' : '可直连';
-        break;
-      case LanHostStatus.needsDirectAccess:
-        statusColor = NeoGlassColors.warning;
-        statusText = '需开启直连';
-        break;
-      case LanHostStatus.offline:
-        statusColor = NeoGlassColors.inkMuted;
-        statusText = '离线';
-        break;
-    }
-
-    final metaParts = <String>[host.directTarget];
-    if (host.alias.trim().isNotEmpty &&
-        host.hostname.trim().isNotEmpty &&
-        host.hostname.trim() != host.alias.trim()) {
-      metaParts.add(host.hostname.trim());
-    }
-    if (host.username.trim().isNotEmpty) {
-      metaParts.add(host.username.trim());
+    final subtitleParts = <String>[host.directTarget];
+    if (isReady && host.latencyMs != null) {
+      subtitleParts.add('延迟 ${host.latencyMs}ms');
+    } else if (host.status == LanHostStatus.needsDirectAccess) {
+      subtitleParts.add('需开启直连');
+    } else if (isOffline) {
+      subtitleParts.add('离线');
     }
 
     return NeoGlassCard(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
-      borderRadius: 18,
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+      borderRadius: 16,
+      opacity: isOffline ? 0.78 : 1.0,
       onTap: () => _handlePrimaryTap(host),
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onLongPress: () => _showHostMenu(host),
         child: Row(
           children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: osColor.withOpacity(0.11),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: osColor.withOpacity(0.18)),
-              ),
-              child: Icon(osIcon, color: osColor, size: 24),
+            NeoMiniScreenThumbnail(
+              icon: osIcon,
+              gradientColors: thumbColors,
+              iconColor: osColor,
+              offline: isOffline,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -1061,7 +1593,7 @@ class _LanHomePageState extends State<LanHomePage> {
                     children: [
                       if (host.pinned) ...[
                         const Icon(Icons.push_pin_rounded,
-                            size: 13, color: NeoGlassColors.accent),
+                            size: 12, color: NeoGlassColors.accent),
                         const SizedBox(width: 4),
                       ],
                       Flexible(
@@ -1070,54 +1602,71 @@ class _LanHomePageState extends State<LanHomePage> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
-                            color: ink,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            color: isOffline
+                                ? NeoGlassColors.secondaryText(context)
+                                : ink,
                           ),
                         ),
                       ),
-                      if (platform != LanHostPlatform.unknown) ...[
+                      if (isReady) ...[
                         const SizedBox(width: 6),
-                        NeoGlassBadge(
-                          label: lanHostPlatformLabel(platform),
-                          color: osColor,
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: NeoGlassColors.success,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: NeoGlassColors.success.withOpacity(0.32),
+                                blurRadius: 4,
+                                spreadRadius: 1,
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
-                    metaParts.join(' · '),
+                    subtitleParts.join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 11.5,
                       fontFamily: 'monospace',
-                      color: subtle,
+                      color: muted,
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  NeoGlassBadge(
-                    label: statusText,
-                    color: statusColor,
-                    showDot: true,
                   ),
                 ],
               ),
             ),
-            IconButton(
-              tooltip: '文件传输',
-              icon: Icon(Icons.folder_open_rounded, size: 20, color: subtle),
-              onPressed: () => _connectToTarget(
-                host,
-                targetId: host.directTarget,
-                isFileTransfer: true,
+            const SizedBox(width: 8),
+            if (isOffline && host.mac.isNotEmpty)
+              NeoGlassButton(
+                label: '唤醒',
+                primary: false,
+                compact: true,
+                onPressed: () => _triggerWol(host),
+              )
+            else
+              NeoGlassButton(
+                label: '连接',
+                primary: !isOffline,
+                compact: true,
+                onPressed: () => _handlePrimaryTap(host),
               ),
-            ),
-            IconButton(
-              tooltip: '更多操作',
-              icon: Icon(Icons.more_horiz_rounded, size: 20, color: subtle),
-              onPressed: () => _showHostMenu(host),
+            const SizedBox(width: 4),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _showHostMenu(host),
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Icon(Icons.more_vert_rounded, size: 18, color: muted),
+              ),
             ),
           ],
         ),
@@ -1125,11 +1674,49 @@ class _LanHomePageState extends State<LanHomePage> {
     );
   }
 
+  Widget _buildSectionTitle(BuildContext context, String title, String? right) {
+    final muted = NeoGlassColors.mutedText(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+      child: Row(
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: NeoGlassColors.secondaryText(context),
+            ),
+          ),
+          if (right != null) ...[
+            const Spacer(),
+            Text(
+              right,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontFamily: 'monospace',
+                color: muted,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final filtered = _filteredHosts();
+    final onlineHosts = filtered
+        .where((h) => h.status != LanHostStatus.offline)
+        .toList();
+    final offlineHosts = filtered
+        .where((h) => h.status == LanHostStatus.offline)
+        .toList();
+
     return Column(
       children: [
-        _buildStatusBanner(context),
+        _buildTopControls(context),
         Expanded(
           child: RefreshIndicator(
             color: NeoGlassColors.accent,
@@ -1138,13 +1725,49 @@ class _LanHomePageState extends State<LanHomePage> {
                 ? const Center(child: CircularProgressIndicator())
                 : _hosts.isEmpty
                     ? _buildEmptyState(context)
-                    : ListView.builder(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.only(bottom: 108),
-                        itemCount: _hosts.length,
-                        itemBuilder: (context, index) =>
-                            _buildHostCard(context, _hosts[index]),
-                      ),
+                    : filtered.isEmpty
+                        ? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(16, 24, 16, 108),
+                            children: [
+                              NeoGlassCard(
+                                padding: const EdgeInsets.all(20),
+                                child: Text(
+                                  '没有匹配当前筛选条件的设备',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    color:
+                                        NeoGlassColors.secondaryText(context),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        : ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.only(bottom: 108),
+                            children: [
+                              if (onlineHosts.isNotEmpty) ...[
+                                _buildSectionTitle(
+                                  context,
+                                  '在线电脑',
+                                  '${onlineHosts.length} 台',
+                                ),
+                                ...onlineHosts
+                                    .map((h) => _buildHostCard(context, h)),
+                              ],
+                              if (offlineHosts.isNotEmpty) ...[
+                                _buildSectionTitle(
+                                  context,
+                                  '离线电脑',
+                                  '${offlineHosts.length} 台',
+                                ),
+                                ...offlineHosts
+                                    .map((h) => _buildHostCard(context, h)),
+                              ],
+                            ],
+                          ),
           ),
         ),
       ],

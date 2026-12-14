@@ -7,6 +7,64 @@ const int kRustDeskDirectPort = 21118;
 const int kRustDeskDiscoveryPort = 21119;
 const int kWakeOnLanPort = 9;
 
+/// Parses flexible user subnet input (`192.168.10.0/24`, `192.168.10`,
+/// `192.168.10.*`, `192.168.10.25`) into a normalized `/24` prefix (`a.b.c`).
+/// Returns `null` if invalid or loopback/unspecified.
+String? parseLanSubnetPrefix(String raw) {
+  var text = raw.trim();
+  if (text.isEmpty) return null;
+
+  // Strip optional CIDR suffix (e.g. "/24").
+  final slashIdx = text.indexOf('/');
+  if (slashIdx != -1) {
+    final maskStr = text.substring(slashIdx + 1).trim();
+    final mask = int.tryParse(maskStr);
+    if (mask == null || mask < 1 || mask > 32) return null;
+    text = text.substring(0, slashIdx).trim();
+  }
+
+  // Strip trailing dot or wildcard (e.g. "192.168.10." or "192.168.10.*").
+  if (text.endsWith('.*')) {
+    text = text.substring(0, text.length - 2);
+  } else if (text.endsWith('.')) {
+    text = text.substring(0, text.length - 1);
+  }
+
+  final parts = text.split('.');
+  if (parts.length != 3 && parts.length != 4) return null;
+
+  final octets = <int>[];
+  for (final p in parts) {
+    final v = int.tryParse(p);
+    if (v == null || v < 0 || v > 255) return null;
+    octets.add(v);
+  }
+
+  // Reject loopback (127.x.x.x), unspecified (0.x.x.x), and multicast/reserved (>=224).
+  if (octets[0] == 0 || octets[0] == 127 || octets[0] >= 224) {
+    return null;
+  }
+
+  return '${octets[0]}.${octets[1]}.${octets[2]}';
+}
+
+/// Splits a multi-entry string (comma/space/newline/semicolon separated) into
+/// unique, validated `/24` prefixes in input order.
+List<String> parseLanSubnetPrefixes(String raw) {
+  final tokens = raw.split(RegExp(r'[\s,;，；]+'));
+  final seen = <String>{};
+  final result = <String>[];
+  for (final token in tokens) {
+    final prefix = parseLanSubnetPrefix(token);
+    if (prefix != null && seen.add(prefix)) {
+      result.add(prefix);
+    }
+  }
+  return result;
+}
+
+String formatSubnetCidr(String prefix) => '$prefix.0/24';
+
 class LanNetworkInfo {
   final String? localIp;
   final List<String> allLocalIps;
@@ -131,11 +189,19 @@ class LanScannerService {
   /// replies, capturing each responding host's real LAN IPv4 address.
   Future<Map<String, LanDiscoveryPongWithIp>> discoverRustDeskHosts({
     String selfId = '',
+    List<String> extraSubnetPrefixes = const <String>[],
     Duration timeout = const Duration(milliseconds: 1800),
     void Function(LanDiscoveryPongWithIp found)? onFound,
   }) async {
     final netInfo = await detectNetworkInfo();
     final localIpSet = netInfo.allLocalIps.toSet();
+    final broadcastTargets = <String>{...netInfo.broadcastAddresses};
+    for (final raw in extraSubnetPrefixes) {
+      final prefix = parseLanSubnetPrefix(raw);
+      if (prefix != null) {
+        broadcastTargets.add('$prefix.255');
+      }
+    }
     final pingPayload = encodeDiscoveryPing(id: selfId);
     final results = <String, LanDiscoveryPongWithIp>{};
 
@@ -153,7 +219,7 @@ class LanScannerService {
       void sendBroadcast() {
         final sock = socket;
         if (sock == null) return;
-        for (final bcast in netInfo.broadcastAddresses) {
+        for (final bcast in broadcastTargets) {
           try {
             final target = InternetAddress(bcast);
             sock.send(pingPayload, target, kRustDeskDiscoveryPort);
@@ -243,15 +309,49 @@ class LanScannerService {
     int concurrency = 32,
     void Function(int done, int total)? onProgress,
   }) async {
+    return scanSubnetsForDirectPort(
+      subnetPrefixes: <String>[subnetPrefix],
+      port: port,
+      excludeIps: excludeIp != null ? <String>{excludeIp} : const <String>{},
+      probeTimeout: probeTimeout,
+      concurrency: concurrency,
+      onProgress: onProgress,
+    );
+  }
+
+  /// Scans `.1..254` across one or more `/24` [subnetPrefixes] (both auto-detected
+  /// Wi-Fi subnet and user-defined custom subnets) with bounded concurrency.
+  Future<List<String>> scanSubnetsForDirectPort({
+    required List<String> subnetPrefixes,
+    int port = kRustDeskDirectPort,
+    Set<String> excludeIps = const <String>{},
+    Duration probeTimeout = const Duration(milliseconds: 450),
+    int concurrency = 40,
+    void Function(int done, int total)? onProgress,
+  }) async {
+    final uniquePrefixes = <String>[];
+    final seenPrefix = <String>{};
+    for (final raw in subnetPrefixes) {
+      final p = parseLanSubnetPrefix(raw);
+      if (p != null && seenPrefix.add(p)) {
+        uniquePrefixes.add(p);
+      }
+    }
+    if (uniquePrefixes.isEmpty) return const <String>[];
+
     final targets = <String>[];
-    for (var host = 1; host <= 254; host++) {
-      final ip = '$subnetPrefix.$host';
-      if (ip != excludeIp) {
-        targets.add(ip);
+    for (final prefix in uniquePrefixes) {
+      for (var host = 1; host <= 254; host++) {
+        final ip = '$prefix.$host';
+        if (!excludeIps.contains(ip)) {
+          targets.add(ip);
+        }
       }
     }
 
     final total = targets.length;
+    if (total == 0) return const <String>[];
+
     final found = <String>[];
     var nextIndex = 0;
     var completed = 0;
