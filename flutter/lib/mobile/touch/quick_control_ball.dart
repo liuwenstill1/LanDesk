@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -101,7 +99,7 @@ class _QuickControlBallState extends State<QuickControlBall> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: NeoGlassColors.canvasTop,
+      backgroundColor: NeoGlassColors.sheetSurface(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -201,18 +199,18 @@ class _QuickControlBallState extends State<QuickControlBall> {
             ),
           ],
         ),
+        // No BackdropFilter here: it would re-blur the live remote video every
+        // frame. A near-opaque fill reads the same and costs nothing.
         child: ClipOval(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
             child: Container(
               decoration: BoxDecoration(
                 gradient: _expanded ? NeoGlassColors.accentGradient : null,
-                color: _expanded ? null : Colors.white.withOpacity(0.84),
+                color: _expanded ? null : Colors.white.withOpacity(0.93),
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: _expanded
-                      ? Colors.white.withOpacity(0.55)
-                      : Colors.white.withOpacity(0.95),
+                      ? NeoGlassColors.accent.withOpacity(0.35)
+                      : Colors.white,
                   width: 1.3,
                 ),
               ),
@@ -222,11 +220,12 @@ class _QuickControlBallState extends State<QuickControlBall> {
                     : (isTouchMode
                         ? Icons.touch_app_rounded
                         : Icons.mouse_rounded),
-                color: _expanded ? Colors.white : NeoGlassColors.accent,
+                color: _expanded
+                    ? NeoGlassColors.accentDeep
+                    : NeoGlassColors.accent,
                 size: 21,
               ),
             ),
-          ),
         ),
       ),
     );
@@ -248,12 +247,10 @@ class _QuickControlBallState extends State<QuickControlBall> {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
+        child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.86),
+              color: Colors.white.withOpacity(0.95),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.2),
             ),
@@ -314,7 +311,6 @@ class _QuickControlBallState extends State<QuickControlBall> {
               ),
             ),
           ),
-        ),
       ),
     );
 

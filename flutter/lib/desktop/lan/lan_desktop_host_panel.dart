@@ -245,6 +245,12 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
   Future<void> _refreshAddresses() async {
     final list = await LanHostNetworkHelper.detectLocalIpv4s();
     if (!mounted) return;
+    // Polled every 5 s: skip the rebuild and window resize when nothing moved.
+    final unchanged = !_loadingIps &&
+        list.length == _addresses.length &&
+        List.generate(list.length, (i) => list[i].ip == _addresses[i].ip)
+            .every((same) => same);
+    if (unchanged) return;
     setState(() {
       _addresses = list;
       _loadingIps = false;
@@ -698,6 +704,7 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
           label: '退出',
           icon: Icons.power_settings_new_rounded,
           primary: false,
+          danger: true,
           compact: true,
           onPressed: widget.onQuit,
         ),

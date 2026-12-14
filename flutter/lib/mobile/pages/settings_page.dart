@@ -108,7 +108,9 @@ class _SettingsState extends State<SettingsPage> {
                     ? Icons.light_mode_rounded
                     : Icons.dark_mode_rounded,
                 title: translate(isLight ? 'Light Theme' : 'Dark Theme'),
-                subtitle: isLight ? '浅色玻璃' : '深色模式',
+                subtitle: MyTheme.getThemeModePreference() == ThemeMode.system
+                    ? '跟随系统'
+                    : (isLight ? '浅色' : '深色'),
                 onTap: () => showThemeSettings(gFFI.dialogManager),
               ),
               if (!disabledSettings) ...[

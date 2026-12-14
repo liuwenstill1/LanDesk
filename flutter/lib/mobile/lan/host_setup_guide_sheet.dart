@@ -1,266 +1,255 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
+import '../../common/neo_glass_theme.dart';
 
 Future<void> showHostSetupGuideSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    backgroundColor: NeoGlassColors.sheetSurface(context),
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (ctx) => const _HostSetupGuideSheet(),
   );
 }
 
-class _HostSetupGuideSheet extends StatelessWidget {
+class _HostSetupGuideSheet extends StatefulWidget {
   const _HostSetupGuideSheet();
 
   @override
+  State<_HostSetupGuideSheet> createState() => _HostSetupGuideSheetState();
+}
+
+class _HostSetupGuideSheetState extends State<_HostSetupGuideSheet> {
+  bool _isMac = false;
+
+  @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final ink = NeoGlassColors.primaryText(context);
+    final subtle = NeoGlassColors.secondaryText(context);
+    final muted = NeoGlassColors.mutedText(context);
     return DraggableScrollableSheet(
       initialChildSize: 0.85,
       minChildSize: 0.55,
       maxChildSize: 0.95,
       expand: false,
       builder: (context, scrollController) {
-        return DefaultTabController(
-          length: 2,
-          child: Column(
-            children: [
-              const SizedBox(height: 10),
-              Container(
-                width: 40,
+        // A single scroll view owns the sheet's controller; the platform
+        // switch swaps its content instead of using two TabBarView pages.
+        return ListView(
+          controller: scrollController,
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+          children: [
+            Center(
+              child: Container(
+                width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: theme.dividerColor.withOpacity(0.5),
-                  borderRadius: BorderRadius.circular(2),
+                  color: muted.withOpacity(0.35),
+                  borderRadius: BorderRadius.circular(999),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 12, 6),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.menu_book_rounded,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'NeoDesk 电脑端连接指引',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(height: 2),
-                          Text(
-                            '安装 NeoDesk 电脑端即开箱支持局域网直连，也兼容官方 RustDesk 1.5.5',
-                            style: TextStyle(fontSize: 12, color: Colors.grey),
-                          ),
-                        ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const NeoAppIcon(size: 40),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '电脑端连接指引',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: ink,
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withOpacity(0.06)
-                        : Colors.black.withOpacity(0.05),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const TabBar(
-                    indicatorSize: TabBarIndicatorSize.tab,
-                    dividerColor: Colors.transparent,
-                    tabs: [
-                      Tab(
-                        icon: Icon(Icons.desktop_windows_rounded, size: 18),
-                        text: 'Windows 10 / 11',
-                      ),
-                      Tab(
-                        icon: Icon(Icons.laptop_mac_rounded, size: 18),
-                        text: 'macOS',
+                      const SizedBox(height: 2),
+                      Text(
+                        '三步让手机在局域网内直连电脑',
+                        style: TextStyle(fontSize: 12.5, color: subtle),
                       ),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: TabBarView(
-                  children: [
-                    _GuideTabBody(
-                      scrollController: scrollController,
-                      isMac: false,
-                    ),
-                    _GuideTabBody(
-                      scrollController: scrollController,
-                      isMac: true,
-                    ),
-                  ],
+                NeoIconButton(
+                  icon: Icons.close_rounded,
+                  tooltip: '关闭',
+                  onPressed: () => Navigator.of(context).pop(),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _PlatformSwitch(
+              isMac: _isMac,
+              onChanged: (v) => setState(() => _isMac = v),
+            ),
+            const SizedBox(height: 14),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: _GuideSteps(key: ValueKey(_isMac), isMac: _isMac),
+            ),
+          ],
         );
       },
     );
   }
 }
 
-class _GuideTabBody extends StatelessWidget {
-  final ScrollController scrollController;
+class _PlatformSwitch extends StatelessWidget {
   final bool isMac;
+  final ValueChanged<bool> onChanged;
 
-  const _GuideTabBody({
-    required this.scrollController,
-    required this.isMac,
-  });
-
-  void _copyDownloadUrl(BuildContext context) {
-    Clipboard.setData(const ClipboardData(text: 'https://rustdesk.com/download'));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('已复制官网下载链接：https://rustdesk.com/download'),
-        duration: Duration(seconds: 2),
-      ),
-    );
-  }
+  const _PlatformSwitch({required this.isMac, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final cardBg = isDark
-        ? Colors.white.withOpacity(0.05)
-        : Colors.grey.withOpacity(0.08);
+    Widget pill(String label, IconData icon, bool active, bool value) {
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final fg = active
+          ? NeoGlassColors.primaryText(context)
+          : NeoGlassColors.secondaryText(context);
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: active,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onChanged(value),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: active
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(9),
+                      color: isDark ? const Color(0xFF2A3650) : Colors.white,
+                      boxShadow: [
+                        BoxShadow(
+                          color: isDark
+                              ? Colors.black.withOpacity(0.25)
+                              : NeoGlassColors.shadowTint.withOpacity(0.12),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    )
+                  : null,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 16, color: fg),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                        color: fg,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
-    return ListView(
-      controller: scrollController,
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+    return NeoRecessedWell(
+      padding: const EdgeInsets.all(4),
+      borderRadius: 12,
+      child: Row(
+        children: [
+          pill('Windows 10 / 11', Icons.desktop_windows_rounded, !isMac, false),
+          pill('macOS', Icons.laptop_mac_rounded, isMac, true),
+        ],
+      ),
+    );
+  }
+}
+
+class _GuideSteps extends StatelessWidget {
+  final bool isMac;
+
+  const _GuideSteps({Key? key, required this.isMac}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _StepCard(
-          step: '1',
-          title: isMac
-              ? '安装官方 RustDesk 并授予系统权限'
-              : '在电脑安装官方 RustDesk 1.5.5',
-          backgroundColor: cardBg,
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                '在需要被控制的电脑上安装官方原版 RustDesk（推荐 1.5.5），确保电脑端软件处于打开或后台服务运行状态。',
-                style: TextStyle(fontSize: 13.5, height: 1.45),
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () => _copyDownloadUrl(context),
-                icon: const Icon(Icons.copy_rounded, size: 16),
-                label: const Text('复制官网下载地址 (rustdesk.com/download)'),
-              ),
-              if (isMac) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withOpacity(isDark ? 0.16 : 0.14),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.amber.withOpacity(0.45)),
-                  ),
-                  child: const Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.security_rounded, color: Colors.amber, size: 18),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'macOS 必看：打开「系统设置 → 隐私与安全性」，必须为 RustDesk 同时开启【屏幕录制】和【辅助功能】权限，否则只能看不能点！',
-                          style: TextStyle(fontSize: 12.5, height: 1.4),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
+          step: 1,
+          title: isMac ? '在 Mac 上安装并打开 NeoDesk' : '在电脑上安装并打开 NeoDesk',
+          lines: [
+            isMac
+                ? '安装 NeoDesk macOS 版后打开，保持应用在后台运行。'
+                : '安装 NeoDesk Windows 版后打开，左侧面板显示「等待手机远程控制」即表示就绪。',
+            if (!isMac) '如果显示「被控服务已停止」，点击右侧按钮启动服务。',
+          ],
+          note: isMac
+              ? '必看：打开「系统设置 → 隐私与安全性」，为 NeoDesk 同时开启「屏幕录制」和「辅助功能」，否则只能看、不能点。'
+              : null,
         ),
-        const SizedBox(height: 12),
-        _StepCard(
-          step: '2',
-          title: '开启「允许直接 IP 访问」与「局域网发现」',
-          backgroundColor: cardBg,
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                isMac
-                    ? '打开电脑端 RustDesk → 点击右上角/左侧【设置】→【安全】→ 在安全开关区域：'
-                    : '打开电脑端 RustDesk → 点击右上角【设置】→【安全】→ 先点击顶部「解锁安全设置」→ 找到：',
-                style: const TextStyle(fontSize: 13.5, height: 1.45),
-              ),
-              const SizedBox(height: 8),
-              const _BulletLine('勾选【允许直接 IP 访问】（默认端口 21118，开启后手机可免服务器秒连）'),
-              const _BulletLine('确认不要勾选【拒绝局域网发现】（这样手机才能自动扫到这台电脑）'),
-              if (!isMac)
-                const _BulletLine('建议顺手在常规设置里开启「安装服务 / 开机自启」，这样连锁屏界面和管理员弹窗都能控制'),
-            ],
-          ),
+        const SizedBox(height: 10),
+        const _StepCard(
+          step: 2,
+          title: '打开电脑端的两个开关',
+          lines: [
+            '「允许远程控制」：开放 TCP 21118 直连端口。',
+            '「局域网自动发现」：让手机自动扫描到这台电脑（UDP 21119）。',
+          ],
         ),
-        const SizedBox(height: 12),
-        _StepCard(
-          step: '3',
-          title: '设置固定密码，手机首次勾选记住密码',
-          backgroundColor: cardBg,
-          body: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _BulletLine('在电脑端【设置 → 安全 → 密码】中设置一个「固定密码」'),
-              _BulletLine('确保手机和电脑连在同一个路由器 Wi-Fi（或同一局域网网段）下'),
-              _BulletLine('回到手机端下拉刷新，看到绿点「可直连」后点击卡片，首次输入密码并勾选「记住密码」，以后就能一键秒连！'),
-            ],
-          ),
+        const SizedBox(height: 10),
+        const _StepCard(
+          step: 3,
+          title: '设置固定密码，手机一键直连',
+          lines: [
+            '在电脑端点击「设固定密码」。',
+            '手机与电脑连接同一个 Wi-Fi，回到首页下拉刷新。',
+            '看到绿点后点击「连接」，首次输入密码并勾选「记住密码」，之后一键直连。',
+          ],
         ),
         const SizedBox(height: 14),
-        Container(
+        NeoGlassCard(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.primaryContainer.withOpacity(isDark ? 0.25 : 0.45),
-            borderRadius: BorderRadius.circular(14),
-          ),
+          tintColor: isDark
+              ? NeoGlassColors.accent.withOpacity(0.12)
+              : NeoGlassColors.accentSoft,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(Icons.help_outline_rounded,
-                      size: 18, color: theme.colorScheme.primary),
+                  const Icon(Icons.help_outline_rounded,
+                      size: 18, color: NeoGlassColors.accentDeep),
                   const SizedBox(width: 6),
-                  const Text(
-                    '扫不到或连不上？快速排查',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  Text(
+                    '扫不到或连不上？',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: NeoGlassColors.primaryText(context),
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
-              const _BulletLine('手机连的是路由器主 Wi-Fi 还是访客 Wi-Fi？（访客网络通常会隔离局域网设备，请切到同网段 Wi-Fi）'),
+              const _BulletLine('确认手机连的不是「访客 Wi-Fi」，访客网络通常会隔离局域网设备。'),
               if (!isMac)
-                const _BulletLine('Windows 防火墙：首次弹窗请允许 RustDesk 访问「专用网络」，或将当前 Wi-Fi 在 Windows 设置里改为「专用网络」'),
-              const _BulletLine('部分企业路由器会拦截局域网广播（UDP 21119）：可点击首页「深度扫描网段」直接探测 21118 端口，或点右上角「+」手动输入电脑 IP'),
+                const _BulletLine('Windows 防火墙首次弹窗时请允许 NeoDesk 访问「专用网络」，或把当前 Wi-Fi 设为专用网络。'),
+              const _BulletLine('部分路由器会拦截局域网广播：可在首页点「深度扫描」，或点右上角「+」手动输入电脑 IP。'),
+              const _BulletLine('电脑端用的是官方 RustDesk？在「设置 → 安全」中勾选「允许直接 IP 访问」即可。'),
             ],
           ),
         ),
@@ -270,41 +259,45 @@ class _GuideTabBody extends StatelessWidget {
 }
 
 class _StepCard extends StatelessWidget {
-  final String step;
+  final int step;
   final String title;
-  final Widget body;
-  final Color backgroundColor;
+  final List<String> lines;
+  final String? note;
 
   const _StepCard({
     required this.step,
     required this.title,
-    required this.body,
-    required this.backgroundColor,
+    required this.lines,
+    this.note,
   });
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    return Container(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return NeoGlassCard(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(14),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 13,
-                backgroundColor: primary,
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: NeoGlassColors.accentGradient,
+                  border: Border.all(
+                    color: NeoGlassColors.accent.withOpacity(0.30),
+                  ),
+                ),
                 child: Text(
-                  step,
+                  '$step',
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: NeoGlassColors.accentDeep,
                     fontSize: 13,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -312,16 +305,50 @@ class _StepCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
+                    color: NeoGlassColors.primaryText(context),
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          body,
+          ...lines.map((l) => _BulletLine(l)),
+          if (note != null) ...[
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? NeoGlassColors.warning.withOpacity(0.14)
+                    : const Color(0xFFFFF6EA),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: NeoGlassColors.warning.withOpacity(0.35),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.security_rounded,
+                      color: NeoGlassColors.warning, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      note!,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.45,
+                        color: NeoGlassColors.primaryText(context),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -335,16 +362,27 @@ class _BulletLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = NeoGlassColors.secondaryText(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 5),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('• ', style: TextStyle(fontWeight: FontWeight.bold)),
+          Padding(
+            padding: const EdgeInsets.only(top: 7, right: 8),
+            child: Container(
+              width: 4,
+              height: 4,
+              decoration: BoxDecoration(
+                color: NeoGlassColors.accent.withOpacity(0.7),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 13, height: 1.45),
+              style: TextStyle(fontSize: 13, height: 1.5, color: color),
             ),
           ),
         ],

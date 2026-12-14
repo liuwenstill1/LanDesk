@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/neo_glass_theme.dart';
 import 'package:flutter_hbb/mobile/lan/lan_home_page.dart';
 import 'package:flutter_hbb/mobile/pages/settings_page.dart';
@@ -89,14 +90,26 @@ class HomePageState extends State<HomePage> {
                     children: [
                       appTitle(),
                       const Spacer(),
-                      ...currentPage.appBarActions,
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        child: Row(
+                          key: ValueKey<int>(_selectedIndex),
+                          mainAxisSize: MainAxisSize.min,
+                          children: currentPage.appBarActions,
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
             ),
           ),
-          body: currentPage,
+          // IndexedStack keeps the device list alive so switching tabs does
+          // not reload and rescan the LAN every time.
+          body: IndexedStack(
+            index: _selectedIndex,
+            children: _pages,
+          ),
           bottomNavigationBar: _pages.length >= 2
               ? SafeArea(
                   top: false,
@@ -108,6 +121,7 @@ class HomePageState extends State<HomePage> {
                       selectedIndex: _selectedIndex,
                       onSelect: (index) {
                         if (_selectedIndex != index) {
+                          HapticFeedback.selectionClick();
                           setState(() => _selectedIndex = index);
                         }
                       },
@@ -195,54 +209,59 @@ class _NeoGlassBottomNav extends StatelessWidget {
               ? const Color(0xFFDDE6FF)
               : NeoGlassColors.accentDeep;
           return Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onSelect(index),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                decoration: BoxDecoration(
-                  gradient: active
-                      ? LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: isDark
-                              ? const [Color(0xFF394B8B), Color(0xFF2D3C73)]
-                              : const [Color(0xFFEEF2FE), Color(0xFFE3EAFF)],
-                        )
-                      : null,
-                  borderRadius: BorderRadius.circular(22),
-                  border: active
-                      ? Border.all(
-                          color: NeoGlassColors.accent.withOpacity(0.22),
-                          width: 0.8,
-                        )
-                      : null,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconTheme(
-                      data: IconThemeData(
-                        size: 19,
-                        color: active
-                            ? activeFg
-                            : NeoGlassColors.secondaryText(context),
+            child: Semantics(
+              button: true,
+              selected: active,
+              label: page.title,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onSelect(index),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  decoration: BoxDecoration(
+                    gradient: active
+                        ? LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: isDark
+                                ? const [Color(0xFF394B8B), Color(0xFF2D3C73)]
+                                : const [Color(0xFFEEF2FE), Color(0xFFE3EAFF)],
+                          )
+                        : null,
+                    borderRadius: BorderRadius.circular(22),
+                    border: active
+                        ? Border.all(
+                            color: NeoGlassColors.accent.withOpacity(0.22),
+                            width: 0.8,
+                          )
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      IconTheme(
+                        data: IconThemeData(
+                          size: 19,
+                          color: active
+                              ? activeFg
+                              : NeoGlassColors.secondaryText(context),
+                        ),
+                        child: page.icon,
                       ),
-                      child: page.icon,
-                    ),
-                    const SizedBox(width: 7),
-                    Text(
-                      page.title,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                        color: active
-                            ? activeFg
-                            : NeoGlassColors.secondaryText(context),
+                      const SizedBox(width: 7),
+                      Text(
+                        page.title,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                          color: active
+                              ? activeFg
+                              : NeoGlassColors.secondaryText(context),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -31,7 +31,7 @@ class NeoGlassColors {
   // Soft slate typography (reduced glare, clear hierarchy)
   static const Color inkPrimary = Color(0xFF2E3A4F);
   static const Color inkSecondary = Color(0xFF6E7B91);
-  static const Color inkMuted = Color(0xFF99A4B8);
+  static const Color inkMuted = Color(0xFF7F8BA1);
 
   // Semantic low-saturation accents
   static const Color success = Color(0xFF4EC49E);
@@ -62,8 +62,15 @@ class NeoGlassColors {
 
   static Color mutedText(BuildContext context) {
     return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF6E7B91)
+        ? const Color(0xFF8391A8)
         : inkMuted;
+  }
+
+  /// Opaque surface for bottom sheets and dialogs so they match the canvas.
+  static Color sheetSurface(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF1A2234)
+        : canvasTop;
   }
 
   static Color glassSurface(BuildContext context, {double opacity = 0.96}) {
@@ -355,8 +362,8 @@ class NeoGlassButton extends StatelessWidget {
     final disabled = onPressed == null;
     final radius = BorderRadius.circular(compact ? 10 : 12);
     final pad = compact
-        ? const EdgeInsets.symmetric(horizontal: 13, vertical: 7)
-        : const EdgeInsets.symmetric(horizontal: 16, vertical: 11);
+        ? const EdgeInsets.symmetric(horizontal: 14, vertical: 9)
+        : const EdgeInsets.symmetric(horizontal: 16, vertical: 12);
 
     late final LinearGradient bg;
     late final Color borderCol;
@@ -400,52 +407,97 @@ class NeoGlassButton extends StatelessWidget {
       shadowCol = NeoGlassColors.shadowTint.withOpacity(0.10);
     }
 
-    return Opacity(
-      opacity: disabled ? 0.48 : 1.0,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: bg,
-          borderRadius: radius,
-          border: Border.all(color: borderCol, width: 1.0),
-          boxShadow: disabled
-              ? null
-              : [
-                  BoxShadow(
-                    color: shadowCol,
-                    blurRadius: 6,
-                    spreadRadius: -1,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
+    return NeoPressScale(
+      enabled: !disabled,
+      child: Opacity(
+        opacity: disabled ? 0.48 : 1.0,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: bg,
             borderRadius: radius,
-            onTap: onPressed,
-            child: Padding(
-              padding: pad,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: compact ? 15 : 17, color: fgCol),
-                    const SizedBox(width: 6),
-                  ],
-                  Text(
-                    label,
-                    style: TextStyle(
-                      color: fgCol,
-                      fontSize: compact ? 12.5 : 13.5,
-                      fontWeight: FontWeight.w600,
+            border: Border.all(color: borderCol, width: 1.0),
+            boxShadow: disabled
+                ? null
+                : [
+                    BoxShadow(
+                      color: shadowCol,
+                      blurRadius: 6,
+                      spreadRadius: -1,
+                      offset: const Offset(0, 2),
                     ),
-                  ),
-                ],
+                  ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: radius,
+              onTap: onPressed,
+              child: Padding(
+                padding: pad,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: compact ? 15 : 17, color: fgCol),
+                      const SizedBox(width: 6),
+                    ],
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: fgCol,
+                        fontSize: compact ? 12.5 : 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Subtle press-down scale so buttons feel tactile. Uses a raw [Listener]
+/// so it never competes with the child's own tap gestures.
+class NeoPressScale extends StatefulWidget {
+  final Widget child;
+  final bool enabled;
+  final double pressedScale;
+
+  const NeoPressScale({
+    Key? key,
+    required this.child,
+    this.enabled = true,
+    this.pressedScale = 0.96,
+  }) : super(key: key);
+
+  @override
+  State<NeoPressScale> createState() => _NeoPressScaleState();
+}
+
+class _NeoPressScaleState extends State<NeoPressScale> {
+  bool _pressed = false;
+
+  void _set(bool v) {
+    if (!widget.enabled || _pressed == v) return;
+    setState(() => _pressed = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: _pressed ? widget.pressedScale : 1.0,
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOutCubic,
+        child: widget.child,
       ),
     );
   }
@@ -464,7 +516,7 @@ class NeoIconButton extends StatelessWidget {
     required this.icon,
     this.tooltip,
     this.onPressed,
-    this.size = 34,
+    this.size = 38,
     this.iconColor,
   }) : super(key: key);
 
@@ -514,10 +566,15 @@ class NeoIconButton extends StatelessWidget {
         ),
       ),
     );
+    final Widget styled = NeoPressScale(
+      enabled: onPressed != null,
+      pressedScale: 0.92,
+      child: Opacity(opacity: onPressed == null ? 0.45 : 1.0, child: btn),
+    );
     if (tooltip != null && tooltip!.isNotEmpty) {
-      return Tooltip(message: tooltip!, child: btn);
+      return Tooltip(message: tooltip!, child: styled);
     }
-    return btn;
+    return styled;
   }
 }
 
