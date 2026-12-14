@@ -177,11 +177,15 @@ class LanDesktopHostPanel extends StatefulWidget {
   State<LanDesktopHostPanel> createState() => _LanDesktopHostPanelState();
 }
 
+const String kDefaultLanIpWhitelist =
+    '10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10,127.0.0.1/32,::1/128,fc00::/7,fe80::/10';
+
 class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
   List<LanLocalAddress> _addresses = const [];
   bool _loadingIps = true;
   bool _directEnabled = true;
   bool _lanDiscoveryEnabled = true;
+  bool _lanWhitelistEnabled = true;
   bool _permanentPasswordSet = false;
   int _directPort = kLanDefaultDirectPort;
   String _hostname = '';
@@ -217,6 +221,8 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
   Future<void> _syncOptions() async {
     final directEnabled = mainGetBoolOptionSync(kOptionDirectServer);
     final lanDiscovery = mainGetBoolOptionSync(kOptionEnableLanDiscovery);
+    final whitelistRaw = bind.mainGetOptionSync(key: 'whitelist').trim();
+    final lanWhitelist = whitelistRaw.isNotEmpty;
     final port = LanHostNetworkHelper.parseDirectPort(
       bind.mainGetOptionSync(key: kOptionDirectAccessPort),
     );
@@ -229,12 +235,14 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     if (!mounted) return;
     final changed = directEnabled != _directEnabled ||
         lanDiscovery != _lanDiscoveryEnabled ||
+        lanWhitelist != _lanWhitelistEnabled ||
         port != _directPort ||
         permSet != _permanentPasswordSet;
     if (changed) {
       setState(() {
         _directEnabled = directEnabled;
         _lanDiscoveryEnabled = lanDiscovery;
+        _lanWhitelistEnabled = lanWhitelist;
         _directPort = port;
         _permanentPasswordSet = permSet;
       });
@@ -271,6 +279,17 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     if (!mounted) return;
     setState(() {
       _lanDiscoveryEnabled = value;
+    });
+  }
+
+  Future<void> _toggleLanWhitelist(bool value) async {
+    await bind.mainSetOption(
+      key: 'whitelist',
+      value: value ? kDefaultLanIpWhitelist : '',
+    );
+    if (!mounted) return;
+    setState(() {
+      _lanWhitelistEnabled = value;
     });
   }
 
@@ -630,6 +649,14 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
             onChanged: isOptionFixed(kOptionEnableLanDiscovery)
                 ? null
                 : _toggleLanDiscovery,
+          ),
+          Divider(height: 1, color: NeoGlassColors.glassHairline(context)),
+          _buildSwitchRow(
+            context: context,
+            title: '仅允许局域网设备连入',
+            subtitle: '拦截公网 IPv4 / IPv6，仅放行私网与虚拟局域网',
+            value: _lanWhitelistEnabled,
+            onChanged: isOptionFixed('whitelist') ? null : _toggleLanWhitelist,
           ),
         ],
       ),

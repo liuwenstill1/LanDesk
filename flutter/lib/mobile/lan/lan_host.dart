@@ -272,7 +272,27 @@ int compareLanHosts(LanHost a, LanHost b) {
   return a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
 }
 
+/// Removes offline auto-discovered hosts that are neither pinned nor manually added.
+List<LanHost> pruneOfflineHosts(List<LanHost> hosts) {
+  return hosts
+      .where((h) =>
+          h.status != LanHostStatus.offline || h.pinned || h.manuallyAdded)
+      .toList();
+}
+
+Future<void> _backupCorruptFile(File file) async {
+  try {
+    if (await file.exists()) {
+      final bak = File('${file.path}.bak');
+      await file.copy(bak.path);
+    }
+  } catch (_) {}
+}
+
 class LanHostStore {
+  static Future<void> _writeQueue = Future<void>.value();
+  static int _tmpCounter = 0;
+
   final Future<File> Function()? _fileResolver;
 
   const LanHostStore({Future<File> Function()? fileResolver})
@@ -287,8 +307,9 @@ class LanHostStore {
   }
 
   Future<List<LanHost>> load() async {
+    File? file;
     try {
-      final file = await _resolveFile();
+      file = await _resolveFile();
       if (!await file.exists()) {
         return <LanHost>[];
       }
@@ -298,6 +319,7 @@ class LanHostStore {
       }
       final decoded = jsonDecode(content);
       if (decoded is! List) {
+        await _backupCorruptFile(file);
         return <LanHost>[];
       }
       return decoded
@@ -306,22 +328,33 @@ class LanHostStore {
           .where((h) => h.ip.isNotEmpty)
           .toList();
     } catch (_) {
+      if (file != null) {
+        await _backupCorruptFile(file);
+      }
       return <LanHost>[];
     }
   }
 
-  Future<void> save(List<LanHost> hosts) async {
-    final file = await _resolveFile();
-    await file.parent.create(recursive: true);
-    final tmp = File('${file.path}.tmp');
-    final encoded = jsonEncode(hosts.map((h) => h.toJson()).toList());
-    await tmp.writeAsString(encoded, flush: true);
-    await tmp.rename(file.path);
+  Future<void> save(List<LanHost> hosts) {
+    final snapshot = hosts.map((h) => h.toJson()).toList(growable: false);
+    final next = _writeQueue.then((_) async {
+      final file = await _resolveFile();
+      await file.parent.create(recursive: true);
+      final seq = ++_tmpCounter;
+      final tmp = File('${file.path}.tmp.$seq');
+      await tmp.writeAsString(jsonEncode(snapshot), flush: true);
+      await tmp.rename(file.path);
+    });
+    _writeQueue = next.catchError((_) {});
+    return next;
   }
 }
 
 /// Persists user-configured custom `/24` LAN scan subnet prefixes (e.g. `192.168.10`).
 class LanSubnetStore {
+  static Future<void> _writeQueue = Future<void>.value();
+  static int _tmpCounter = 0;
+
   final Future<File> Function()? _fileResolver;
 
   const LanSubnetStore({Future<File> Function()? fileResolver})
@@ -336,8 +369,9 @@ class LanSubnetStore {
   }
 
   Future<List<String>> load() async {
+    File? file;
     try {
-      final file = await _resolveFile();
+      file = await _resolveFile();
       if (!await file.exists()) {
         return <String>[];
       }
@@ -347,6 +381,7 @@ class LanSubnetStore {
       }
       final decoded = jsonDecode(content);
       if (decoded is! List) {
+        await _backupCorruptFile(file);
         return <String>[];
       }
       return decoded
@@ -355,15 +390,24 @@ class LanSubnetStore {
           .where((e) => e.isNotEmpty)
           .toList();
     } catch (_) {
+      if (file != null) {
+        await _backupCorruptFile(file);
+      }
       return <String>[];
     }
   }
 
-  Future<void> save(List<String> prefixes) async {
-    final file = await _resolveFile();
-    await file.parent.create(recursive: true);
-    final tmp = File('${file.path}.tmp');
-    await tmp.writeAsString(jsonEncode(prefixes), flush: true);
-    await tmp.rename(file.path);
+  Future<void> save(List<String> prefixes) {
+    final snapshot = List<String>.from(prefixes);
+    final next = _writeQueue.then((_) async {
+      final file = await _resolveFile();
+      await file.parent.create(recursive: true);
+      final seq = ++_tmpCounter;
+      final tmp = File('${file.path}.tmp.$seq');
+      await tmp.writeAsString(jsonEncode(snapshot), flush: true);
+      await tmp.rename(file.path);
+    });
+    _writeQueue = next.catchError((_) {});
+    return next;
   }
 }

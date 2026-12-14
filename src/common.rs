@@ -132,9 +132,8 @@ pub fn global_init() -> bool {
     init_sodium();
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
-        // LanDesk Desktop LAN-Only Host defaults.
+        // NeoDesk Desktop LAN-Only defaults (bidirectional: both host & controller).
         let mut hard = config::HARD_SETTINGS.write().unwrap();
-        hard.insert("conn-type".to_owned(), "incoming".to_owned());
         hard.insert("disable-ab".to_owned(), "Y".to_owned());
         hard.insert("disable-account".to_owned(), "Y".to_owned());
         drop(hard);
@@ -142,6 +141,13 @@ pub fn global_init() -> bool {
         defaults.insert(
             config::keys::OPTION_DIRECT_SERVER.to_owned(),
             "Y".to_owned(),
+        );
+        // Restrict incoming 21118 connections to LAN / virtual LAN / link-local ranges by default
+        // so public IPv6 home broadband addresses cannot be reached from the internet.
+        defaults.insert(
+            "whitelist".to_owned(),
+            "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10,127.0.0.1/32,::1/128,fc00::/7,fe80::/10"
+                .to_owned(),
         );
     }
     #[cfg(all(target_os = "linux", feature = "drm"))]

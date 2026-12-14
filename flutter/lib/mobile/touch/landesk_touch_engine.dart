@@ -387,23 +387,47 @@ class _LanDeskTouchSurfaceState extends State<LanDeskTouchSurface>
 
         if (_isDirectTouch) {
           _phase = _TouchPhase.directDrag;
+          final pointerId = e.pointer;
           final startTarget = _applyDirectOffset(tracked.downPos);
           final curTarget = _applyDirectOffset(e.localPosition);
           () async {
             final ok =
                 await _ffi.cursorModel.move(startTarget.dx, startTarget.dy);
-            if (!ok) return;
+            if (!ok ||
+                !mounted ||
+                _phase != _TouchPhase.directDrag ||
+                !_pointers.containsKey(pointerId)) {
+              return;
+            }
             if (!_inputModel.relativeMouseMode.value) {
               await _pressLeft();
+              if (!mounted ||
+                  _phase != _TouchPhase.directDrag ||
+                  !_pointers.containsKey(pointerId)) {
+                await _releaseLeftIfHeld();
+                return;
+              }
             }
             await _ffi.cursorModel.move(curTarget.dx, curTarget.dy);
           }();
         } else if (_armedTapHoldDrag) {
           _phase = _TouchPhase.trackpadHoldDrag;
+          final pointerId = e.pointer;
           _hapticLight();
           () async {
             await _ensureCursorVisibleForTrackpad(context);
+            if (!mounted ||
+                _phase != _TouchPhase.trackpadHoldDrag ||
+                !_pointers.containsKey(pointerId)) {
+              return;
+            }
             await _pressLeft();
+            if (!mounted ||
+                _phase != _TouchPhase.trackpadHoldDrag ||
+                !_pointers.containsKey(pointerId)) {
+              await _releaseLeftIfHeld();
+              return;
+            }
             await _moveTrackpadDelta(rawDelta, dtSec, e.localPosition);
           }();
         } else {

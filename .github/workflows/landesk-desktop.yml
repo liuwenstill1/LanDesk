@@ -234,6 +234,11 @@ jobs:
           targets: x86_64-apple-darwin
           components: "rustfmt"
 
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+        with:
+          key: macos-intel-v1
+
       - name: Restore bridge files
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -264,6 +269,8 @@ jobs:
       - name: Ad-hoc sign and create DMG
         run: |
           APP_PATH="./flutter/build/macos/Build/Products/Release/RustDesk.app"
+          STAMP="$(date +%Y%m%d)-$(git rev-parse --short HEAD)"
+          DMG_NAME="NeoDesk-${{ env.VERSION }}-${STAMP}-macos-intel.dmg"
           codesign --force --deep --sign - "$APP_PATH"
           CREATE_DMG="$(command -v create-dmg)"
           CREATE_DMG="$(readlink -f "$CREATE_DMG")"
@@ -274,13 +281,13 @@ jobs:
             --hide-extension "RustDesk.app" \
             --window-size 800 400 \
             --app-drop-link 600 185 \
-            "NeoDesk-${{ env.VERSION }}-macos-intel.dmg" \
+            "$DMG_NAME" \
             "$APP_PATH"
-          ls -lh "NeoDesk-${{ env.VERSION }}-macos-intel.dmg"
+          ls -lh "$DMG_NAME"
 
       - name: Upload macOS Intel DMG
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: neodesk-macos-intel
-          path: NeoDesk-${{ env.VERSION }}-macos-intel.dmg
+          path: NeoDesk-${{ env.VERSION }}-*-macos-intel.dmg
           if-no-files-found: error
