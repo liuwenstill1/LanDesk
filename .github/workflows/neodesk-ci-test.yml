@@ -30,6 +30,12 @@ jobs:
           flutter-version: "3.24.5"
           cache: true
 
+      - name: Patch Flutter dropdown menu
+        shell: bash
+        run: |
+          FLUTTER_DIR="$(dirname "$(dirname "$(which flutter)")")"
+          git -C "$FLUTTER_DIR" apply "${{ github.workspace }}/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff" || true
+
       - name: Get Flutter packages
         working-directory: flutter
         run: flutter pub get --enforce-lockfile
