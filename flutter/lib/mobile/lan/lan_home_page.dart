@@ -259,8 +259,8 @@ class _LanHomePageState extends State<LanHomePage> {
           return seen || !h.discoveredOnline
               ? h
               : h.copyWith(discoveredOnline: false);
-        }).toList()
-          ..sort(compareLanHosts);
+        }).toList();
+        _hosts = dropUnverifiedBareHosts(_hosts)..sort(compareLanHosts);
       });
       await _store.save(_hosts);
     } catch (e) {

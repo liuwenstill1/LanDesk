@@ -272,6 +272,22 @@ int compareLanHosts(LanHost a, LanHost b) {
   return a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
 }
 
+/// Drops entries that only exist because an older deep scan treated any open
+/// TCP connect as a RustDesk host: no ID, no name, never used by the user,
+/// and not confirmed by the current scan. Real hosts found by a deep scan come
+/// back on the next deep scan.
+List<LanHost> dropUnverifiedBareHosts(List<LanHost> hosts) {
+  return hosts.where((h) {
+    final bare = h.rustdeskId.isEmpty &&
+        h.hostname.isEmpty &&
+        h.alias.trim().isEmpty &&
+        !h.manuallyAdded &&
+        !h.pinned &&
+        h.lastConnectedAt == null;
+    return !bare || h.status != LanHostStatus.offline;
+  }).toList();
+}
+
 /// Removes offline auto-discovered hosts that are neither pinned nor manually added.
 List<LanHost> pruneOfflineHosts(List<LanHost> hosts) {
   return hosts

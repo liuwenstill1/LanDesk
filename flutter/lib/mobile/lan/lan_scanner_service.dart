@@ -101,6 +101,30 @@ class LanPortProbeResult {
   });
 }
 
+/// Checks the first bytes a peer sent on the direct port.
+///
+/// RustDesk frames every message with hbb_common's BytesCodec: the low 2 bits
+/// of the first byte give the header length minus one, the little-endian
+/// header shifted right by 2 is the payload length. The payload is a protobuf
+/// `Message`, whose top-level fields are all oneof sub-messages, so its first
+/// byte is a tag with wire type 2 (length-delimited).
+///
+/// Returns `true` for a plausible RustDesk frame, `false` for anything else,
+/// and `null` while more bytes are needed.
+bool? checkRustDeskFirstFrame(List<int> bytes) {
+  if (bytes.isEmpty) return null;
+  final headLen = (bytes[0] & 0x3) + 1;
+  if (bytes.length < headLen + 1) return null;
+  var n = 0;
+  for (var i = 0; i < headLen; i++) {
+    n |= bytes[i] << (8 * i);
+  }
+  final payloadLen = n >> 2;
+  if (payloadLen < 2 || payloadLen > 1024 * 1024) return false;
+  final tag = bytes[headLen];
+  return tag & 0x7 == 2 && tag >> 3 != 0;
+}
+
 int _privateIpPriority(String ip) {
   final parts = ip.split('.');
   if (parts.length != 4) return 99;
@@ -287,19 +311,46 @@ class LanScannerService {
     return results;
   }
 
-  /// Probes whether TCP [port] (default 21118) accepts connections on [ip].
-  /// Returns round-trip connect latency in milliseconds, or `null` if closed/unreachable.
+  /// Probes whether a RustDesk direct server answers on TCP [port] (default 21118) at [ip].
+  /// Returns connect latency in milliseconds, or `null` if closed, unreachable,
+  /// or the port is held by something that is not RustDesk.
+  ///
+  /// A bare TCP connect is not enough: VPN / proxy apps in TUN mode, captive
+  /// portals and some routers accept every connection, which made every IP in
+  /// the subnet look like a host. A RustDesk direct server sends a framed
+  /// protobuf `Message` (permissions, test delay or a login error) right after
+  /// accept, so the probe waits for that first frame.
   Future<int?> probeDirectPort(
     String ip,
     int port, {
     Duration timeout = const Duration(milliseconds: 800),
+    Duration handshakeTimeout = const Duration(milliseconds: 1200),
   }) async {
     final sw = Stopwatch()..start();
     Socket? sock;
     try {
       sock = await Socket.connect(ip, port, timeout: timeout);
-      sw.stop();
-      return sw.elapsedMilliseconds;
+      final latency = sw.elapsedMilliseconds;
+      final buf = <int>[];
+      final verdict = Completer<bool>();
+      final sub = sock.listen(
+        (data) {
+          buf.addAll(data);
+          final r = checkRustDeskFirstFrame(buf);
+          if (r != null && !verdict.isCompleted) verdict.complete(r);
+        },
+        onError: (_) {
+          if (!verdict.isCompleted) verdict.complete(false);
+        },
+        onDone: () {
+          if (!verdict.isCompleted) verdict.complete(false);
+        },
+        cancelOnError: true,
+      );
+      final ok = await verdict.future
+          .timeout(handshakeTimeout, onTimeout: () => false);
+      await sub.cancel();
+      return ok ? latency : null;
     } catch (_) {
       return null;
     } finally {

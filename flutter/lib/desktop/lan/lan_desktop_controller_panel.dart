@@ -154,6 +154,9 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
 
       await Future.wait(probeFutures);
       if (mounted && gen == _fastScanGen) {
+        setState(() {
+          _hosts = dropUnverifiedBareHosts(_hosts)..sort(compareLanHosts);
+        });
         await _store.save(_hosts);
       }
     } finally {

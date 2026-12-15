@@ -73,6 +73,7 @@ jobs:
             lib/mobile/touch/landesk_touch_engine.dart \
             lib/mobile/touch/quick_control_ball.dart \
             test/lan_discovery_codec_test.dart \
+            test/lan_scanner_probe_test.dart \
             test/landesk_keyboard_test.dart \
             test/landesk_touch_test.dart \
             test/lan_desktop_host_test.dart
@@ -82,6 +83,7 @@ jobs:
         run: |
           flutter test \
             test/lan_discovery_codec_test.dart \
+            test/lan_scanner_probe_test.dart \
             test/landesk_keyboard_test.dart \
             test/landesk_touch_test.dart \
             test/lan_desktop_host_test.dart
