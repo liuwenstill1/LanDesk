@@ -133,6 +133,19 @@ Future<void> initEnv(String appType) async {
 void runMainApp(bool startService) async {
   // register uni links
   await initEnv(kAppTypeMain);
+  if (isAndroid) {
+    try {
+      final curId = bind.mainGetOptionSync(key: 'custom-rendezvous-server').trim();
+      if (curId.isEmpty) {
+        await bind.mainSetOption(
+            key: 'custom-rendezvous-server', value: '127.0.0.1');
+      }
+      final curRelay = bind.mainGetOptionSync(key: 'relay-server').trim();
+      if (curRelay.isEmpty) {
+        await bind.mainSetOption(key: 'relay-server', value: '127.0.0.1');
+      }
+    } catch (_) {}
+  }
   checkUpdate();
   // trigger connection status updater
   await bind.mainCheckConnectStatus();

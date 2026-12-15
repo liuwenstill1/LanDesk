@@ -13,6 +13,8 @@ src/version.rs
 *exe
 *tgz
 cert.pfx
+*.jks
+flutter/android/key.properties
 *.bak
 *png
 !flutter/assets/icon.png

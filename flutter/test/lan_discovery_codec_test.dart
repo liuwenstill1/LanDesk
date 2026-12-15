@@ -280,5 +280,31 @@ void main() {
         await tempDir.delete(recursive: true);
       }
     });
+
+    test('pruneOfflineHosts removes only non-pinned non-manual offline hosts', () {
+      const hosts = [
+        LanHost(key: '1', ip: '192.168.1.10', directPortOpen: true),
+        LanHost(key: '2', ip: '192.168.1.11', pinned: true),
+        LanHost(key: '3', ip: '192.168.1.12', manuallyAdded: true),
+        LanHost(key: '4', ip: '192.168.1.13'), // auto-discovered offline zombie
+      ];
+      final pruned = pruneOfflineHosts(hosts);
+      expect(pruned.map((h) => h.key).toList(), equals(['1', '2', '3']));
+    });
+
+    test('LanHostStore backs up corrupted JSON file to .bak before returning empty', () async {
+      final tempDir = await Directory.systemTemp.createTemp('neodesk_corrupt_test_');
+      try {
+        final target = File('${tempDir.path}/hosts.json');
+        await target.writeAsString('{corrupt json!!!');
+        final store = LanHostStore(fileResolver: () async => target);
+        expect(await store.load(), isEmpty);
+        final bak = File('${target.path}.bak');
+        expect(await bak.exists(), isTrue);
+        expect(await bak.readAsString(), '{corrupt json!!!');
+      } finally {
+        await tempDir.delete(recursive: true);
+      }
+    });
   });
 }

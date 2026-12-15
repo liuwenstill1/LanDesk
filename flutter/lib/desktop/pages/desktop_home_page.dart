@@ -10,6 +10,7 @@ import 'package:flutter_hbb/common/widgets/animated_rotation_widget.dart';
 import 'package:flutter_hbb/common/widgets/custom_password.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/common/neo_glass_theme.dart';
+import 'package:flutter_hbb/desktop/lan/lan_desktop_controller_panel.dart';
 import 'package:flutter_hbb/desktop/lan/lan_desktop_host_panel.dart';
 import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
@@ -55,7 +56,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   final GlobalKey _childKey = GlobalKey();
 
   void _scheduleWindowResize() {
-    if (isInHomePage()) {
+    if (bind.isIncomingOnly() && isInHomePage()) {
       Future.delayed(const Duration(milliseconds: 250), () {
         _updateWindowSize();
       });
@@ -75,9 +76,16 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     super.build(context);
     return _buildBlock(
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           buildLeftPane(context),
+          VerticalDivider(
+            width: 1,
+            color: NeoGlassColors.glassHairline(context),
+          ),
+          const Expanded(
+            child: LanDesktopControllerPanel(),
+          ),
         ],
       ),
     );

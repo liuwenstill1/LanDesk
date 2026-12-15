@@ -76,8 +76,8 @@ class _LanHomePageState extends State<LanHomePage> {
   int _deepScanSubnetCount = 1;
   // The two scans are mutually exclusive and keep separate counters, so one
   // can never discard the other's results or leave its flag stuck on.
-  int _fastScanGeneration = 0;
-  int _deepScanGeneration = 0;
+  int _fastScanGen = 0;
+  int _deepScanGen = 0;
   String _searchQuery = '';
   _HostFilter _filter = _HostFilter.all;
 
@@ -156,7 +156,7 @@ class _LanHomePageState extends State<LanHomePage> {
 
   Future<void> _runFastScan() async {
     if (_isScanning || _isDeepScanning) return;
-    final gen = ++_fastScanGeneration;
+    final gen = ++_fastScanGen;
     if (mounted) {
       setState(() {
         _isScanning = true;
@@ -167,20 +167,17 @@ class _LanHomePageState extends State<LanHomePage> {
       final netInfo = await _scanner.detectNetworkInfo();
       final selfId = await _safeGetSelfId();
 
+      if (!mounted || gen != _fastScanGen) return;
+
       // Keep the previous status visible while probing so cards don't all
-      // flash to "offline" at the start of every refresh. Each probe result
-      // overwrites the port state; hosts not re-discovered are cleared at the end.
-      var working = List<LanHost>.from(_hosts);
+      // flash to "offline" at the start of every refresh. Probes overwrite the
+      // port state; hosts not re-discovered are cleared at the end.
       final foundIds = <String>{};
       final foundIps = <String>{};
+      setState(() {
+        _networkInfo = netInfo;
+      });
 
-      if (mounted && gen == _fastScanGeneration) {
-        setState(() {
-          _networkInfo = netInfo;
-        });
-      }
-
-      // Kick off UDP 21119 broadcast discovery (including custom subnets) and probe 21118.
       final probeFutures = <Future<void>>[];
       final probedKeys = <String>{};
 
@@ -189,9 +186,9 @@ class _LanHomePageState extends State<LanHomePage> {
             LanHost.makeKey(ip: ip, port: port, rustdeskId: rustdeskId);
         if (!probedKeys.add(targetKey)) return;
         final latency = await _scanner.probeDirectPort(ip, port);
-        if (!mounted || gen != _fastScanGeneration) return;
+        if (!mounted || gen != _fastScanGen) return;
         setState(() {
-          working = working.map((h) {
+          _hosts = _hosts.map((h) {
             final matchesId =
                 rustdeskId.isNotEmpty && h.rustdeskId == rustdeskId;
             final matchesAddr = h.ip == ip && h.port == port;
@@ -204,12 +201,12 @@ class _LanHomePageState extends State<LanHomePage> {
             return h;
           }).toList()
             ..sort(compareLanHosts);
-          _hosts = working;
         });
       }
 
       // Probe known saved/manual hosts concurrently right away.
-      for (final savedHost in working) {
+      final initialTargets = List<LanHost>.from(_hosts);
+      for (final savedHost in initialTargets) {
         probeFutures.add(probeHostEntry(
           savedHost.ip,
           savedHost.port,
@@ -222,7 +219,7 @@ class _LanHomePageState extends State<LanHomePage> {
         extraSubnetPrefixes: _customSubnets,
         timeout: const Duration(milliseconds: 1800),
         onFound: (found) {
-          if (!mounted || gen != _fastScanGeneration) return;
+          if (!mounted || gen != _fastScanGen) return;
           if (found.pong.id.isNotEmpty) foundIds.add(found.pong.id);
           foundIps.add(found.ip);
           final discovered = LanHost(
@@ -241,9 +238,8 @@ class _LanHomePageState extends State<LanHomePage> {
             discoveredOnline: true,
           );
           setState(() {
-            working = mergeDiscoveredHost(working, discovered)
+            _hosts = mergeDiscoveredHost(_hosts, discovered)
               ..sort(compareLanHosts);
-            _hosts = working;
           });
           probeFutures.add(probeHostEntry(
             found.ip,
@@ -254,22 +250,24 @@ class _LanHomePageState extends State<LanHomePage> {
       );
 
       await Future.wait(probeFutures);
-      if (!mounted || gen != _fastScanGeneration) return;
-      working = working.map((h) {
-        final seen = (h.rustdeskId.isNotEmpty && foundIds.contains(h.rustdeskId)) ||
-            foundIps.contains(h.ip);
-        return seen || !h.discoveredOnline
-            ? h
-            : h.copyWith(discoveredOnline: false);
-      }).toList()
-        ..sort(compareLanHosts);
-      setState(() => _hosts = working);
-      await _store.save(working);
+      if (!mounted || gen != _fastScanGen) return;
+      setState(() {
+        _hosts = _hosts.map((h) {
+          final seen =
+              (h.rustdeskId.isNotEmpty && foundIds.contains(h.rustdeskId)) ||
+                  foundIps.contains(h.ip);
+          return seen || !h.discoveredOnline
+              ? h
+              : h.copyWith(discoveredOnline: false);
+        }).toList()
+          ..sort(compareLanHosts);
+      });
+      await _store.save(_hosts);
     } catch (e) {
       debugPrint('LAN fast scan failed: $e');
       _showMessage('扫描局域网失败，请检查 Wi-Fi 连接后下拉重试');
     } finally {
-      if (mounted && gen == _fastScanGeneration) {
+      if (mounted && gen == _fastScanGen) {
         setState(() {
           _isScanning = false;
         });
@@ -314,7 +312,7 @@ class _LanHomePageState extends State<LanHomePage> {
     }
 
     if (!mounted || _isScanning || _isDeepScanning) return;
-    final gen = ++_deepScanGeneration;
+    final gen = ++_deepScanGen;
     HapticFeedback.lightImpact();
     setState(() {
       _networkInfo = netInfo;
@@ -325,13 +323,13 @@ class _LanHomePageState extends State<LanHomePage> {
     });
 
     try {
-      final openIps = await _scanner.scanSubnetsForDirectPort(
+      final openResults = await _scanner.scanSubnetsForDirectPortWithLatency(
         subnetPrefixes: targetPrefixes,
         port: kRustDeskDirectPort,
         excludeIps: netInfo.allLocalIps.toSet(),
         concurrency: targetPrefixes.length > 1 ? 48 : 36,
         onProgress: (done, total) {
-          if (!mounted || gen != _deepScanGeneration) return;
+          if (!mounted || gen != _deepScanGen) return;
           setState(() {
             _deepScanDone = done;
             _deepScanTotal = total;
@@ -339,45 +337,40 @@ class _LanHomePageState extends State<LanHomePage> {
         },
       );
 
-      if (!mounted || gen != _deepScanGeneration) return;
+      if (!mounted || gen != _deepScanGen) return;
 
-      final latencies = await Future.wait(openIps
-          .map((ip) => _scanner.probeDirectPort(ip, kRustDeskDirectPort)));
-      if (!mounted) return;
-
-      var working = List<LanHost>.from(_hosts);
-      for (var i = 0; i < openIps.length; i++) {
-        final ip = openIps[i];
-        final latency = latencies[i];
-        final candidate = LanHost(
-          key: LanHost.makeKey(ip: ip, port: kRustDeskDirectPort),
-          ip: ip,
-          port: kRustDeskDirectPort,
-          directPortOpen: latency != null,
-          latencyMs: latency,
-        );
-        working = mergeDiscoveredHost(working, candidate);
-      }
-
-      working.sort(compareLanHosts);
+      // Merge into current live _hosts (preserves any user edits made during scan)
+      // and reuse latency measured during the scan without re-probing.
       setState(() {
-        _hosts = working;
+        var next = List<LanHost>.from(_hosts);
+        for (final hit in openResults) {
+          final candidate = LanHost(
+            key: LanHost.makeKey(ip: hit.ip, port: kRustDeskDirectPort),
+            ip: hit.ip,
+            port: kRustDeskDirectPort,
+            directPortOpen: true,
+            latencyMs: hit.latencyMs,
+          );
+          next = mergeDiscoveredHost(next, candidate);
+        }
+        next.sort(compareLanHosts);
+        _hosts = next;
       });
-      await _store.save(working);
+      await _store.save(_hosts);
 
       final rangeDesc = targetPrefixes.length == 1
           ? formatSubnetCidr(targetPrefixes.first)
           : '${targetPrefixes.length} 个网段';
-      if (openIps.isEmpty) {
+      if (openResults.isEmpty) {
         _showMessage('$rangeDesc 未扫到开放 21118 端口的主机，请检查电脑防火墙与直连开关');
       } else {
-        _showMessage('深度扫描完成（$rangeDesc），发现 ${openIps.length} 台可直连电脑');
+        _showMessage('深度扫描完成（$rangeDesc），发现 ${openResults.length} 台可直连电脑');
       }
     } catch (e) {
       debugPrint('LAN deep scan failed: $e');
       _showMessage('深度扫描失败，请检查网络后重试');
     } finally {
-      if (mounted && gen == _deepScanGeneration) {
+      if (mounted && gen == _deepScanGen) {
         setState(() {
           _isDeepScanning = false;
         });
@@ -1909,7 +1902,26 @@ class _LanHomePageState extends State<LanHomePage> {
     );
   }
 
-  Widget _buildSectionTitle(BuildContext context, String title, String? right) {
+  Future<void> _pruneOfflineHosts() async {
+    final before = _hosts.length;
+    final next = pruneOfflineHosts(_hosts);
+    final removed = before - next.length;
+    if (removed <= 0) {
+      _showMessage('没有可清理的自动发现离线设备（置顶和手动添加的会保留）');
+      return;
+    }
+    setState(() => _hosts = next);
+    await _store.save(next);
+    _showMessage('已清理 $removed 台离线设备');
+  }
+
+  Widget _buildSectionTitle(
+    BuildContext context,
+    String title,
+    String? right, {
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
     final muted = NeoGlassColors.mutedText(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
@@ -1923,14 +1935,27 @@ class _LanHomePageState extends State<LanHomePage> {
               color: NeoGlassColors.secondaryText(context),
             ),
           ),
-          if (right != null) ...[
-            const Spacer(),
+          const Spacer(),
+          if (right != null)
             Text(
               right,
               style: TextStyle(
                 fontSize: 11.5,
                 fontFamily: 'monospace',
                 color: muted,
+              ),
+            ),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(width: 10),
+            GestureDetector(
+              onTap: onAction,
+              child: Text(
+                actionLabel,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: NeoGlassColors.accentDeep,
+                ),
               ),
             ),
           ],
@@ -1948,6 +1973,20 @@ class _LanHomePageState extends State<LanHomePage> {
     final offlineHosts = filtered
         .where((h) => h.status == LanHostStatus.offline)
         .toList();
+    final hasPrunableOffline = _hosts.any(
+      (h) => h.status == LanHostStatus.offline && !h.pinned && !h.manuallyAdded,
+    );
+
+    // Flatten sections into a lightweight item list for ListView.builder.
+    final listItems = <Object>[];
+    if (onlineHosts.isNotEmpty) {
+      listItems.add(('online_header', onlineHosts.length));
+      listItems.addAll(onlineHosts);
+    }
+    if (offlineHosts.isNotEmpty) {
+      listItems.add(('offline_header', offlineHosts.length));
+      listItems.addAll(offlineHosts);
+    }
 
     return Column(
       children: [
@@ -2001,29 +2040,34 @@ class _LanHomePageState extends State<LanHomePage> {
                               ),
                             ],
                           )
-                        : ListView(
+                        : ListView.builder(
                             physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.only(bottom: 108),
-                            children: [
-                              if (onlineHosts.isNotEmpty) ...[
-                                _buildSectionTitle(
+                            itemCount: listItems.length,
+                            itemBuilder: (context, index) {
+                              final item = listItems[index];
+                              if (item is LanHost) {
+                                return _buildHostCard(context, item);
+                              }
+                              final header = item as (String, int);
+                              if (header.$1 == 'online_header') {
+                                return _buildSectionTitle(
                                   context,
                                   '在线电脑',
-                                  '${onlineHosts.length} 台',
-                                ),
-                                ...onlineHosts
-                                    .map((h) => _buildHostCard(context, h)),
-                              ],
-                              if (offlineHosts.isNotEmpty) ...[
-                                _buildSectionTitle(
-                                  context,
-                                  '离线电脑',
-                                  '${offlineHosts.length} 台',
-                                ),
-                                ...offlineHosts
-                                    .map((h) => _buildHostCard(context, h)),
-                              ],
-                            ],
+                                  '${header.$2} 台',
+                                );
+                              }
+                              return _buildSectionTitle(
+                                context,
+                                '离线电脑',
+                                '${header.$2} 台',
+                                actionLabel:
+                                    hasPrunableOffline ? '清理离线' : null,
+                                onAction: hasPrunableOffline
+                                    ? _pruneOfflineHosts
+                                    : null,
+                              );
+                            },
                           ),
           ),
         ),

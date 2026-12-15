@@ -1,0 +1,87 @@
+name: NeoDesk Flutter Analyze & Tests
+
+on:
+  push:
+    branches:
+      - landesk-main
+    paths:
+      - "flutter/lib/**"
+      - "flutter/test/**"
+      - "flutter/pubspec.*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Some tests import the gitignored lib/generated_bridge.dart, which only
+  # exists after flutter_rust_bridge codegen.
+  generate-bridge:
+    uses: ./.github/workflows/bridge.yml
+    with:
+      use-cache: true
+
+  flutter-tests:
+    name: Analyze & Unit Tests
+    needs: generate-bridge
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Restore bridge files
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: bridge-artifact
+          path: ./
+
+      - name: Install Flutter 3.24.5
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: "stable"
+          flutter-version: "3.24.5"
+          cache: true
+
+      - name: Patch Flutter dropdown menu
+        shell: bash
+        run: |
+          FLUTTER_DIR="$(dirname "$(dirname "$(which flutter)")")"
+          git -C "$FLUTTER_DIR" apply "${{ github.workspace }}/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff" || true
+
+      - name: Get Flutter packages
+        working-directory: flutter
+        run: flutter pub get --enforce-lockfile
+
+      - name: Static analysis on NeoDesk custom modules
+        working-directory: flutter
+        run: |
+          flutter analyze --no-fatal-infos \
+            lib/common/neo_glass_theme.dart \
+            lib/desktop/lan/lan_desktop_host_panel.dart \
+            lib/desktop/lan/lan_desktop_controller_panel.dart \
+            lib/desktop/pages/desktop_home_page.dart \
+            lib/desktop/pages/desktop_setting_page.dart \
+            lib/mobile/pages/home_page.dart \
+            lib/mobile/pages/settings_page.dart \
+            lib/mobile/lan/lan_home_page.dart \
+            lib/mobile/lan/lan_host.dart \
+            lib/mobile/lan/lan_scanner_service.dart \
+            lib/mobile/lan/host_setup_guide_sheet.dart \
+            lib/mobile/keyboard/remote_text_sender.dart \
+            lib/mobile/touch/landesk_touch_engine.dart \
+            lib/mobile/touch/quick_control_ball.dart \
+            test/lan_discovery_codec_test.dart \
+            test/landesk_keyboard_test.dart \
+            test/landesk_touch_test.dart \
+            test/lan_desktop_host_test.dart
+
+      - name: Run NeoDesk unit tests
+        working-directory: flutter
+        run: |
+          flutter test \
+            test/lan_discovery_codec_test.dart \
+            test/landesk_keyboard_test.dart \
+            test/landesk_touch_test.dart \
+            test/lan_desktop_host_test.dart

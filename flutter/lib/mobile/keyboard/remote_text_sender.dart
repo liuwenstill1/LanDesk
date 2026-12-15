@@ -163,8 +163,17 @@ class RemoteTextDispatcher {
     required this.sendString,
     required this.syncClipboard,
     required this.isRemoteMac,
-    this.clipboardSyncDelay = const Duration(milliseconds: 140),
+    this.clipboardSyncDelay = const Duration(milliseconds: 260),
   });
+
+  /// Computes a safe clipboard sync delay scaled by payload size (base delay +
+  /// 40ms per KB, capped at 800ms). Honors `Duration.zero` for unit tests.
+  Duration effectiveClipboardDelay(String text) {
+    if (clipboardSyncDelay <= Duration.zero) return Duration.zero;
+    final extraMs = ((text.length ~/ 1024) * 40).clamp(0, 540);
+    final totalMs = (clipboardSyncDelay.inMilliseconds + extraMs).clamp(0, 800);
+    return Duration(milliseconds: totalMs);
+  }
 
   /// Sends [text] to the remote host using [channel].
   ///
@@ -186,8 +195,9 @@ class RemoteTextDispatcher {
     if (normalized.isNotEmpty) {
       if (channel == TextDeliveryChannel.clipboardPaste) {
         await syncClipboard(normalized);
-        if (clipboardSyncDelay > Duration.zero) {
-          await Future.delayed(clipboardSyncDelay);
+        final wait = effectiveClipboardDelay(normalized);
+        if (wait > Duration.zero) {
+          await Future.delayed(wait);
         }
         final mac = isRemoteMac();
         sendKey('VK_V', ctrl: !mac, command: mac);

@@ -91,6 +91,16 @@ class LanDiscoveryPongWithIp {
   });
 }
 
+class LanPortProbeResult {
+  final String ip;
+  final int latencyMs;
+
+  const LanPortProbeResult({
+    required this.ip,
+    required this.latencyMs,
+  });
+}
+
 int _privateIpPriority(String ip) {
   final parts = ip.split('.');
   if (parts.length != 4) return 99;
@@ -329,6 +339,28 @@ class LanScannerService {
     int concurrency = 40,
     void Function(int done, int total)? onProgress,
   }) async {
+    final results = await scanSubnetsForDirectPortWithLatency(
+      subnetPrefixes: subnetPrefixes,
+      port: port,
+      excludeIps: excludeIps,
+      probeTimeout: probeTimeout,
+      concurrency: concurrency,
+      onProgress: onProgress,
+    );
+    return results.map((r) => r.ip).toList(growable: false);
+  }
+
+  /// Scans `.1..254` across [subnetPrefixes] and returns both open IP and its
+  /// measured connect latency so callers don't need to re-probe each IP.
+  /// Progress callbacks are throttled to ~10 Hz to avoid UI jank.
+  Future<List<LanPortProbeResult>> scanSubnetsForDirectPortWithLatency({
+    required List<String> subnetPrefixes,
+    int port = kRustDeskDirectPort,
+    Set<String> excludeIps = const <String>{},
+    Duration probeTimeout = const Duration(milliseconds: 450),
+    int concurrency = 40,
+    void Function(int done, int total)? onProgress,
+  }) async {
     final uniquePrefixes = <String>[];
     final seenPrefix = <String>{};
     for (final raw in subnetPrefixes) {
@@ -337,7 +369,7 @@ class LanScannerService {
         uniquePrefixes.add(p);
       }
     }
-    if (uniquePrefixes.isEmpty) return const <String>[];
+    if (uniquePrefixes.isEmpty) return const <LanPortProbeResult>[];
 
     final targets = <String>[];
     for (final prefix in uniquePrefixes) {
@@ -350,11 +382,22 @@ class LanScannerService {
     }
 
     final total = targets.length;
-    if (total == 0) return const <String>[];
+    if (total == 0) return const <LanPortProbeResult>[];
 
-    final found = <String>[];
+    final found = <LanPortProbeResult>[];
     var nextIndex = 0;
     var completed = 0;
+    final progressClock = Stopwatch()..start();
+    var lastProgressMs = -1000;
+
+    void emitProgress(bool force) {
+      if (onProgress == null) return;
+      final nowMs = progressClock.elapsedMilliseconds;
+      if (force || nowMs - lastProgressMs >= 100) {
+        lastProgressMs = nowMs;
+        onProgress(completed, total);
+      }
+    }
 
     Future<void> worker() async {
       while (true) {
@@ -363,15 +406,16 @@ class LanScannerService {
         final ip = targets[idx];
         final latency = await probeDirectPort(ip, port, timeout: probeTimeout);
         if (latency != null) {
-          found.add(ip);
+          found.add(LanPortProbeResult(ip: ip, latencyMs: latency));
         }
         completed++;
-        onProgress?.call(completed, total);
+        emitProgress(completed == total);
       }
     }
 
     final workerCount = concurrency.clamp(1, total);
     await Future.wait(List.generate(workerCount, (_) => worker()));
+    emitProgress(true);
     return found;
   }
 
