@@ -177,6 +177,11 @@ class LanDesktopHostPanel extends StatefulWidget {
   State<LanDesktopHostPanel> createState() => _LanDesktopHostPanelState();
 }
 
+// An empty value removes the option and falls back to the LAN-only default
+// set in global_init, so "off" must be the explicit allow-all entry that
+// Connection::check_whitelist honours.
+const String kLanWhitelistAllowAll = '0.0.0.0';
+
 const String kDefaultLanIpWhitelist =
     '10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10,127.0.0.1/32,::1/128,fc00::/7,fe80::/10';
 
@@ -222,7 +227,8 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     final directEnabled = mainGetBoolOptionSync(kOptionDirectServer);
     final lanDiscovery = mainGetBoolOptionSync(kOptionEnableLanDiscovery);
     final whitelistRaw = bind.mainGetOptionSync(key: 'whitelist').trim();
-    final lanWhitelist = whitelistRaw.isNotEmpty;
+    final lanWhitelist =
+        whitelistRaw.isNotEmpty && whitelistRaw != kLanWhitelistAllowAll;
     final port = LanHostNetworkHelper.parseDirectPort(
       bind.mainGetOptionSync(key: kOptionDirectAccessPort),
     );
@@ -291,7 +297,7 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
   Future<void> _toggleLanWhitelist(bool value) async {
     await bind.mainSetOption(
       key: 'whitelist',
-      value: value ? kDefaultLanIpWhitelist : '',
+      value: value ? kDefaultLanIpWhitelist : kLanWhitelistAllowAll,
     );
     if (!mounted) return;
     setState(() {

@@ -190,6 +190,7 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
       return;
     }
 
+    if (!mounted) return;
     final gen = ++_deepScanGen;
     setState(() {
       _networkInfo = netInfo;
