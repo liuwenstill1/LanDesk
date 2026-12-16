@@ -145,6 +145,26 @@ jobs:
           cargo install cargo-ndk --version ${{ env.CARGO_NDK_VERSION }} --locked
           ./flutter/ndk_arm64.sh
 
+      # build.gradle signs with the release config when flutter/android/key.properties
+      # exists, and with the debug key otherwise.
+      - name: Write release signing config
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.NEODESK_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.NEODESK_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::warning::NEODESK_KEYSTORE_* secrets not set; APK is signed with a throwaway debug key"
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > flutter/android/app/neodesk-release.jks
+          {
+            echo "storeFile=neodesk-release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=neodesk"
+            echo "keyPassword=$KEYSTORE_PASSWORD"
+          } > flutter/android/key.properties
+
       - name: Build APK
         shell: bash
         env:
@@ -163,6 +183,12 @@ jobs:
           mkdir -p ../dist
           mv build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "../dist/NeoDesk-${VERSION}-${STAMP}-android-arm64.apk"
           ls -lh ../dist
+          APKSIGNER=$(ls -d /usr/local/lib/android/sdk/build-tools/*/ | tail -n 1)apksigner
+          "$APKSIGNER" verify --print-certs ../dist/*.apk | grep -i "SHA-256" || true
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f flutter/android/app/neodesk-release.jks flutter/android/key.properties
 
       - name: Upload APK
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
