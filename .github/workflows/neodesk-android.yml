@@ -3,17 +3,6 @@ name: Build NeoDesk Android APK (arm64)
 # Slimmed-down copy of `build-rustdesk-android` in flutter-build.yml: arm64
 # only, no release publishing. The APK is uploaded as a workflow artifact.
 on:
-  push:
-    branches:
-      - landesk-main
-      - ui-polish-ux
-    paths:
-      - "flutter/**"
-      - "src/**"
-      - "libs/**"
-      - "res/**"
-      - "Cargo.*"
-      - ".github/workflows/neodesk-android.yml"
   workflow_dispatch:
 
 permissions:
