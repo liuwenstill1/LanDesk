@@ -1,5 +1,9 @@
-# NeoDesk icon concepts
+# NeoDesk design previews
+
+## Chosen icon: A-outline
 
 ![compare](icon-concepts/compare.png)
 
-Left to right: Current, A-outline, B-solid, C-minimal.
+## Home screen: before (left) / new light / new dark
+
+![before-after](icon-concepts/before_after.png)
