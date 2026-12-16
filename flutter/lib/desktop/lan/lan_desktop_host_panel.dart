@@ -387,13 +387,6 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
                       decoration: BoxDecoration(
                         color: statusColor,
                         shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: statusColor.withOpacity(0.35),
-                            blurRadius: 5,
-                            spreadRadius: 1.5,
-                          ),
-                        ],
                       ),
                     ),
                   ],

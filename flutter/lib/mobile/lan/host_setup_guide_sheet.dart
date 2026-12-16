@@ -127,16 +127,10 @@ class _PlatformSwitch extends StatelessWidget {
               decoration: active
                   ? BoxDecoration(
                       borderRadius: BorderRadius.circular(9),
-                      color: isDark ? const Color(0xFF2A3650) : Colors.white,
-                      boxShadow: [
-                        BoxShadow(
-                          color: isDark
-                              ? Colors.black.withOpacity(0.25)
-                              : NeoGlassColors.shadowTint.withOpacity(0.12),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      color: isDark ? const Color(0xFF232A38) : Colors.white,
+                      border: Border.all(
+                        color: NeoGlassColors.glassBorder(context),
+                      ),
                     )
                   : null,
               child: Row(

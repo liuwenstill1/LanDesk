@@ -958,9 +958,7 @@ class _LanHomePageState extends State<LanHomePage> {
               ),
               child: Container(
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF1A2234)
-                      : NeoGlassColors.canvasTop,
+                  color: NeoGlassColors.sheetSurface(ctx),
                   borderRadius:
                       const BorderRadius.vertical(top: Radius.circular(24)),
                   border: Border.all(
@@ -1205,16 +1203,6 @@ class _LanHomePageState extends State<LanHomePage> {
                 decoration: BoxDecoration(
                   color: hasLan ? NeoGlassColors.success : NeoGlassColors.warning,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: (hasLan
-                              ? NeoGlassColors.success
-                              : NeoGlassColors.warning)
-                          .withOpacity(0.32),
-                      blurRadius: 4,
-                      spreadRadius: 1.5,
-                    ),
-                  ],
                 ),
               ),
               const SizedBox(width: 8),
@@ -1569,22 +1557,10 @@ class _LanHomePageState extends State<LanHomePage> {
             decoration: active
                 ? BoxDecoration(
                     borderRadius: BorderRadius.circular(9),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: isDark
-                          ? const [Color(0xFF2A3650), Color(0xFF232E45)]
-                          : const [Color(0xFFFFFFFF), Color(0xFFF7F9FE)],
+                    color: isDark ? const Color(0xFF232A38) : Colors.white,
+                    border: Border.all(
+                      color: NeoGlassColors.glassBorder(context),
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: isDark
-                            ? Colors.black.withOpacity(0.25)
-                            : NeoGlassColors.shadowTint.withOpacity(0.12),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
                   )
                 : null,
             child: Text(
@@ -1842,13 +1818,6 @@ class _LanHomePageState extends State<LanHomePage> {
                             decoration: BoxDecoration(
                               color: NeoGlassColors.success,
                               shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: NeoGlassColors.success.withOpacity(0.32),
-                                  blurRadius: 4,
-                                  spreadRadius: 1,
-                                ),
-                              ],
                             ),
                           ),
                         ],

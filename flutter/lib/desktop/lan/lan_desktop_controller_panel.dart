@@ -527,13 +527,6 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
                         decoration: BoxDecoration(
                           color: NeoGlassColors.success,
                           shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: NeoGlassColors.success.withOpacity(0.32),
-                              blurRadius: 4,
-                              spreadRadius: 1,
-                            ),
-                          ],
                         ),
                       ),
                     ],
@@ -600,20 +593,8 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
           decoration: active
               ? BoxDecoration(
                   borderRadius: BorderRadius.circular(8),
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: isDark
-                        ? const [Color(0xFF2A3650), Color(0xFF232E45)]
-                        : const [Color(0xFFFFFFFF), Color(0xFFF7F9FE)],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: NeoGlassColors.shadowTint.withOpacity(0.10),
-                      blurRadius: 5,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  color: isDark ? const Color(0xFF232A38) : Colors.white,
+                  border: Border.all(color: NeoGlassColors.glassBorder(context)),
                 )
               : null,
           child: Text(

@@ -1,101 +1,76 @@
 import 'package:flutter/material.dart';
 
-/// NeoDesk v4 Soft-3D Layered design tokens & reusable tactile UI primitives.
-/// Soft misty cool-white canvas, top-lit floating cards with multi-layer blue-gray
-/// shadows, recessed input wells, and low-contrast periwinkle accents.
+/// NeoDesk "Light" design tokens and shared UI primitives.
+///
+/// Flat paper-white surfaces, 1px hairline borders, at most one faint shadow,
+/// and a single solid accent that matches the outline app icon. The class and
+/// widget names are kept from the earlier glass theme so call sites stay put.
 class NeoGlassColors {
   NeoGlassColors._();
 
-  // Soft periwinkle accent palette (harmonious, low-glare)
-  static const Color accent = Color(0xFF6E87F2);
-  static const Color accentDeep = Color(0xFF5770DF);
-  static const Color accentCyan = Color(0xFF83B8F8);
-  static const Color accentSoft = Color(0xFFEEF2FE);
-  static const Color accentSoftBottom = Color(0xFFE2E9FE);
+  static const Color accent = Color(0xFF5B74E8);
+  static const Color accentDeep = Color(0xFF4A61D1);
+  static const Color accentCyan = Color(0xFF7FB2F5);
+  static const Color accentSoft = Color(0xFFEEF1FD);
+  static const Color accentSoftBottom = Color(0xFFEEF1FD);
 
   static const LinearGradient accentGradient = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0xFFF3F6FF), accentSoftBottom],
+    colors: [accentSoft, accentSoft],
   );
 
-  // Layer 0: soft misty canvas
-  static const Color canvasTop = Color(0xFFF2F4FA);
-  static const Color canvasMid = Color(0xFFEAEEF7);
-  static const Color canvasBottom = Color(0xFFE5EAF5);
+  static const Color canvasTop = Color(0xFFF5F6FA);
+  static const Color canvasMid = Color(0xFFF5F6FA);
+  static const Color canvasBottom = Color(0xFFF5F6FA);
 
-  // Recessed well surface
-  static const Color wellTop = Color(0xFFE3E8F3);
-  static const Color wellBottom = Color(0xFFECEFF7);
+  static const Color wellTop = Color(0xFFEEF0F5);
+  static const Color wellBottom = Color(0xFFEEF0F5);
 
-  // Soft slate typography (reduced glare, clear hierarchy)
-  static const Color inkPrimary = Color(0xFF2E3A4F);
-  static const Color inkSecondary = Color(0xFF6E7B91);
+  static const Color inkPrimary = Color(0xFF23293A);
+  static const Color inkSecondary = Color(0xFF5F6B80);
   static const Color inkMuted = Color(0xFF7F8BA1);
 
-  // Semantic low-saturation accents
-  static const Color success = Color(0xFF4EC49E);
-  static const Color successBg = Color(0x1F4EC49E);
-  static const Color warning = Color(0xFFE09F4B);
-  static const Color warningBg = Color(0x1FE09F4B);
-  static const Color danger = Color(0xFFD9726B);
-  static const Color dangerBg = Color(0xFFFCEEEB);
+  static const Color success = Color(0xFF2FB487);
+  static const Color successBg = Color(0x1F2FB487);
+  static const Color warning = Color(0xFFE0952F);
+  static const Color warningBg = Color(0x1FE0952F);
+  static const Color danger = Color(0xFFDD5B52);
+  static const Color dangerBg = Color(0xFFFDF0EF);
 
-  // Blue-gray ambient shadow tint
-  static const Color shadowTint = Color(0xFF4A5C8A);
+  static const Color shadowTint = Color(0xFF1F2A44);
 
-  // Dark fallback tokens (if user manually switches to Dark Theme)
-  static const Color darkCanvasTop = Color(0xFF101624);
-  static const Color darkCanvasBottom = Color(0xFF172033);
+  static const Color darkCanvasTop = Color(0xFF0F131C);
+  static const Color darkCanvasBottom = Color(0xFF0F131C);
 
-  static Color primaryText(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFEBF0F8)
-        : inkPrimary;
-  }
+  static const Color _darkSurface = Color(0xFF171C27);
+  static const Color _darkWell = Color(0xFF121722);
 
-  static Color secondaryText(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF99A7BD)
-        : inkSecondary;
-  }
+  static bool _dark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
 
-  static Color mutedText(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF8391A8)
-        : inkMuted;
-  }
+  static Color primaryText(BuildContext context) =>
+      _dark(context) ? const Color(0xFFE8ECF3) : inkPrimary;
+
+  static Color secondaryText(BuildContext context) =>
+      _dark(context) ? const Color(0xFF9AA5B8) : inkSecondary;
+
+  static Color mutedText(BuildContext context) =>
+      _dark(context) ? const Color(0xFF7D889C) : inkMuted;
 
   /// Opaque surface for bottom sheets and dialogs so they match the canvas.
-  static Color sheetSurface(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF1A2234)
-        : canvasTop;
-  }
+  static Color sheetSurface(BuildContext context) =>
+      _dark(context) ? _darkSurface : Colors.white;
 
-  static Color glassSurface(BuildContext context, {double opacity = 0.96}) {
-    if (Theme.of(context).brightness == Brightness.dark) {
-      return const Color(0xFF1E293B).withOpacity(opacity);
-    }
-    return Colors.white.withOpacity(opacity);
-  }
+  static Color glassSurface(BuildContext context, {double opacity = 0.96}) =>
+      (_dark(context) ? _darkSurface : Colors.white).withOpacity(opacity);
 
-  static Color glassBorder(BuildContext context, {double opacity = 0.95}) {
-    if (Theme.of(context).brightness == Brightness.dark) {
-      return Colors.white.withOpacity(0.10);
-    }
-    return const Color(0xFF8295C6).withOpacity(0.16);
-  }
+  static Color glassBorder(BuildContext context, {double opacity = 0.95}) =>
+      _dark(context) ? Colors.white.withOpacity(0.07) : const Color(0xFFE4E7EE);
 
-  static Color glassHairline(BuildContext context) {
-    if (Theme.of(context).brightness == Brightness.dark) {
-      return Colors.white.withOpacity(0.08);
-    }
-    return const Color(0xFF8295C6).withOpacity(0.15);
-  }
+  static Color glassHairline(BuildContext context) =>
+      _dark(context) ? Colors.white.withOpacity(0.06) : const Color(0xFFE9ECF2);
 }
 
-/// Layer 0 misty light canvas that lets floating white cards lift off with soft depth.
+/// Flat canvas behind every page.
 class NeoGlassBackground extends StatelessWidget {
   final Widget child;
 
@@ -103,37 +78,21 @@ class NeoGlassBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: isDark ? const [0.0, 1.0] : const [0.0, 0.52, 1.0],
-          colors: isDark
-              ? const [
-                  NeoGlassColors.darkCanvasTop,
-                  NeoGlassColors.darkCanvasBottom,
-                ]
-              : const [
-                  NeoGlassColors.canvasTop,
-                  NeoGlassColors.canvasMid,
-                  NeoGlassColors.canvasBottom,
-                ],
-        ),
-      ),
+    return ColoredBox(
+      color: NeoGlassColors._dark(context)
+          ? NeoGlassColors.darkCanvasTop
+          : NeoGlassColors.canvasTop,
       child: child,
     );
   }
 }
 
-/// Layer 1 floating top-lit card with crisp rim highlight and multi-layer soft shadows.
+/// White card with a hairline border and one faint shadow.
 class NeoGlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry? margin;
   final double borderRadius;
-  final double blurSigma;
   final double opacity;
   final Color? tintColor;
   final VoidCallback? onTap;
@@ -143,8 +102,7 @@ class NeoGlassCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.margin,
-    this.borderRadius = 16,
-    this.blurSigma = 0,
+    this.borderRadius = 14,
     this.opacity = 1.0,
     this.tintColor,
     this.onTap,
@@ -152,80 +110,42 @@ class NeoGlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = NeoGlassColors._dark(context);
     final radius = BorderRadius.circular(borderRadius);
-
-    final decoration = BoxDecoration(
-      borderRadius: radius,
-      color: tintColor,
-      gradient: tintColor == null
-          ? LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: isDark
-                  ? [
-                      const Color(0xFF232F46).withOpacity(opacity),
-                      const Color(0xFF1C2639).withOpacity(opacity),
-                    ]
-                  : [
-                      Colors.white.withOpacity(opacity),
-                      const Color(0xFFFAFBFD).withOpacity(opacity),
-                    ],
-            )
-          : null,
-      border: Border.all(
-        color: isDark
-            ? Colors.white.withOpacity(0.09)
-            : const Color(0xFF8295C6).withOpacity(0.14),
-        width: 1.0,
-      ),
-      boxShadow: isDark
-          ? [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.28),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ]
-          : [
-              BoxShadow(
-                color: NeoGlassColors.shadowTint.withOpacity(0.055),
-                blurRadius: 3,
-                offset: const Offset(0, 1),
-              ),
-              BoxShadow(
-                color: NeoGlassColors.shadowTint.withOpacity(0.105),
-                blurRadius: 20,
-                spreadRadius: -5,
-                offset: const Offset(0, 8),
-              ),
-            ],
-    );
+    final base = tintColor ??
+        (isDark ? NeoGlassColors._darkSurface : Colors.white)
+            .withOpacity(opacity);
 
     Widget content = Padding(padding: padding, child: child);
     if (onTap != null) {
       content = Material(
         color: Colors.transparent,
-        child: InkWell(
-          borderRadius: radius,
-          onTap: onTap,
-          child: content,
-        ),
+        child: InkWell(borderRadius: radius, onTap: onTap, child: content),
       );
     }
 
     return Container(
       margin: margin,
-      decoration: decoration,
-      child: ClipRRect(
+      decoration: BoxDecoration(
+        color: base,
         borderRadius: radius,
-        child: content,
+        border: Border.all(color: NeoGlassColors.glassBorder(context)),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: NeoGlassColors.shadowTint.withOpacity(0.035),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
+      child: ClipRRect(borderRadius: radius, child: content),
     );
   }
 }
 
-/// Soft recessed well for search inputs, segmented control tracks, and IP/password fields.
+/// Flat tinted field for search inputs, segmented tracks and IP displays.
 class NeoRecessedWell extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -235,45 +155,25 @@ class NeoRecessedWell extends StatelessWidget {
     Key? key,
     required this.child,
     this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    this.borderRadius = 13,
+    this.borderRadius = 12,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: padding,
       decoration: BoxDecoration(
+        color: NeoGlassColors._dark(context)
+            ? NeoGlassColors._darkWell
+            : NeoGlassColors.wellTop,
         borderRadius: BorderRadius.circular(borderRadius),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: isDark
-              ? const [Color(0xFF131B2C), Color(0xFF172134)]
-              : const [NeoGlassColors.wellTop, NeoGlassColors.wellBottom],
-        ),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withOpacity(0.06)
-              : const Color(0xFF8295C6).withOpacity(0.16),
-          width: 1.0,
-        ),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.white.withOpacity(0.85),
-                  blurRadius: 0,
-                  offset: const Offset(0, 1),
-                ),
-              ],
       ),
       child: child,
     );
   }
 }
 
-/// Compact soft status pill with optional softly glowing indicator dot.
+/// Small status pill with an optional dot.
 class NeoGlassBadge extends StatelessWidget {
   final String label;
   final Color color;
@@ -293,28 +193,17 @@ class NeoGlassBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
+        color: color.withOpacity(0.10),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withOpacity(0.20), width: 0.8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (showDot) ...[
             Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(
-                color: color,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: color.withOpacity(0.32),
-                    blurRadius: 4,
-                    spreadRadius: 1,
-                  ),
-                ],
-              ),
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
             const SizedBox(width: 6),
           ],
@@ -322,13 +211,17 @@ class NeoGlassBadge extends StatelessWidget {
             Icon(icon, size: 12, color: color),
             const SizedBox(width: 4),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: color,
-              height: 1.1,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: color,
+                height: 1.1,
+              ),
             ),
           ),
         ],
@@ -337,7 +230,7 @@ class NeoGlassBadge extends StatelessWidget {
   }
 }
 
-/// Tactile soft-3D pastel pill button (primary = soft periwinkle pillow, secondary = frosted white pillow).
+/// Primary = solid accent, secondary = white with hairline, danger = soft red.
 class NeoGlassButton extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -358,100 +251,68 @@ class NeoGlassButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = NeoGlassColors._dark(context);
     final disabled = onPressed == null;
-    final radius = BorderRadius.circular(compact ? 10 : 12);
+    final radius = BorderRadius.circular(compact ? 9 : 11);
     final pad = compact
         ? const EdgeInsets.symmetric(horizontal: 14, vertical: 9)
         : const EdgeInsets.symmetric(horizontal: 16, vertical: 12);
 
-    late final LinearGradient bg;
-    late final Color borderCol;
-    late final Color fgCol;
-    late final Color shadowCol;
-
+    final Color bg;
+    final Color fg;
+    final Color? border;
     if (danger) {
-      bg = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: isDark
-            ? [const Color(0xFF472529), const Color(0xFF3A1E22)]
-            : const [Color(0xFFFFF7F6), Color(0xFFFCE8E6)],
-      );
-      borderCol = NeoGlassColors.danger.withOpacity(0.24);
-      fgCol = NeoGlassColors.danger;
-      shadowCol = NeoGlassColors.danger.withOpacity(0.16);
+      bg = isDark
+          ? NeoGlassColors.danger.withOpacity(0.16)
+          : NeoGlassColors.dangerBg;
+      fg = NeoGlassColors.danger;
+      border = null;
     } else if (primary) {
-      bg = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: isDark
-            ? [const Color(0xFF394B8B), const Color(0xFF2D3C73)]
-            : const [Color(0xFFF3F6FF), NeoGlassColors.accentSoftBottom],
-      );
-      borderCol = NeoGlassColors.accent.withOpacity(isDark ? 0.40 : 0.25);
-      fgCol = isDark ? const Color(0xFFDDE6FF) : NeoGlassColors.accentDeep;
-      shadowCol = NeoGlassColors.accent.withOpacity(0.20);
+      bg = NeoGlassColors.accent;
+      fg = Colors.white;
+      border = null;
     } else {
-      bg = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: isDark
-            ? [const Color(0xFF26324A), const Color(0xFF1F2A3E)]
-            : const [Color(0xFFFFFFFF), Color(0xFFF1F4FA)],
-      );
-      borderCol = isDark
-          ? Colors.white.withOpacity(0.12)
-          : const Color(0xFF8295C6).withOpacity(0.22);
-      fgCol = NeoGlassColors.primaryText(context);
-      shadowCol = NeoGlassColors.shadowTint.withOpacity(0.10);
+      bg = isDark ? const Color(0xFF1F2532) : Colors.white;
+      fg = NeoGlassColors.primaryText(context);
+      border = NeoGlassColors.glassBorder(context);
     }
 
     return NeoPressScale(
       enabled: !disabled,
       child: Opacity(
-        opacity: disabled ? 0.48 : 1.0,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: bg,
+        opacity: disabled ? 0.45 : 1.0,
+        child: Material(
+          color: bg,
+          shape: RoundedRectangleBorder(
             borderRadius: radius,
-            border: Border.all(color: borderCol, width: 1.0),
-            boxShadow: disabled
-                ? null
-                : [
-                    BoxShadow(
-                      color: shadowCol,
-                      blurRadius: 6,
-                      spreadRadius: -1,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+            side: border == null ? BorderSide.none : BorderSide(color: border),
           ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: radius,
-              onTap: onPressed,
-              child: Padding(
-                padding: pad,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (icon != null) ...[
-                      Icon(icon, size: compact ? 15 : 17, color: fgCol),
-                      const SizedBox(width: 6),
-                    ],
-                    Text(
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: Padding(
+              padding: pad,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: compact ? 15 : 17, color: fg),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: Text(
                       label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: fgCol,
+                        color: fg,
                         fontSize: compact ? 12.5 : 13.5,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -503,7 +364,7 @@ class _NeoPressScaleState extends State<NeoPressScale> {
   }
 }
 
-/// Soft-3D tactile square-rounded icon button for headers and copy/refresh controls.
+/// Square icon button with a hairline border, for headers and copy/refresh.
 class NeoIconButton extends StatelessWidget {
   final IconData icon;
   final String? tooltip;
@@ -522,46 +383,24 @@ class NeoIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = NeoGlassColors._dark(context);
     final radius = BorderRadius.circular(10);
-    final btn = DecoratedBox(
-      decoration: BoxDecoration(
+    final btn = Material(
+      color: isDark ? const Color(0xFF1B2130) : Colors.white,
+      shape: RoundedRectangleBorder(
         borderRadius: radius,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: isDark
-              ? const [Color(0xFF26324A), Color(0xFF1F2A3E)]
-              : const [Color(0xFFFFFFFF), Color(0xFFF2F5FC)],
-        ),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withOpacity(0.10)
-              : const Color(0xFF8295C6).withOpacity(0.16),
-        ),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: NeoGlassColors.shadowTint.withOpacity(0.10),
-                  blurRadius: 5,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+        side: BorderSide(color: NeoGlassColors.glassBorder(context)),
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: radius,
-          onTap: onPressed,
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Icon(
-              icon,
-              size: size * 0.50,
-              color: iconColor ?? NeoGlassColors.secondaryText(context),
-            ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Icon(
+            icon,
+            size: size * 0.48,
+            color: iconColor ?? NeoGlassColors.secondaryText(context),
           ),
         ),
       ),
@@ -578,7 +417,7 @@ class NeoIconButton extends StatelessWidget {
   }
 }
 
-/// Miniature soft-3D remote desktop monitor preview badge for device cards.
+/// Flat tinted tile with the host's OS icon, used on device cards.
 class NeoMiniScreenThumbnail extends StatelessWidget {
   final IconData icon;
   final List<Color> gradientColors;
@@ -595,91 +434,32 @@ class NeoMiniScreenThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = NeoGlassColors._dark(context);
+    final Color bg;
+    if (offline) {
+      bg = isDark ? NeoGlassColors._darkWell : NeoGlassColors.wellTop;
+    } else {
+      bg = gradientColors.isNotEmpty
+          ? gradientColors.first
+          : NeoGlassColors.accentSoft;
+    }
     return Container(
-      width: 50,
-      height: 38,
+      width: 42,
+      height: 42,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: offline
-              ? (isDark
-                  ? const [Color(0xFF232C3F), Color(0xFF1B2333)]
-                  : const [Color(0xFFECEFF6), Color(0xFFE1E6F0)])
-              : gradientColors,
-        ),
-        border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.14) : Colors.white,
-          width: 1.5,
-        ),
-        boxShadow: offline
-            ? null
-            : [
-                BoxShadow(
-                  color: NeoGlassColors.shadowTint.withOpacity(0.16),
-                  blurRadius: 8,
-                  spreadRadius: -2,
-                  offset: const Offset(0, 3),
-                ),
-              ],
+        color: bg,
+        borderRadius: BorderRadius.circular(11),
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            top: 4,
-            left: 5,
-            child: Row(
-              children: [
-                Container(
-                  width: 3.5,
-                  height: 3.5,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.82),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 2.5),
-                Container(
-                  width: 3.5,
-                  height: 3.5,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.55),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Center(
-            child: Icon(
-              icon,
-              size: 18,
-              color: offline
-                  ? NeoGlassColors.mutedText(context)
-                  : iconColor,
-            ),
-          ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 3),
-              width: 16,
-              height: 2,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(offline ? 0.45 : 0.85),
-                borderRadius: BorderRadius.circular(999),
-              ),
-            ),
-          ),
-        ],
+      child: Icon(
+        icon,
+        size: 21,
+        color: offline ? NeoGlassColors.mutedText(context) : iconColor,
       ),
     );
   }
 }
 
-/// Crisp NeoDesk Cosmic Portal app icon rendered cleanly from assets/icon.png.
+/// The NeoDesk outline app icon from assets/icon.png.
 class NeoAppIcon extends StatelessWidget {
   final double size;
 
@@ -687,22 +467,16 @@ class NeoAppIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(size * 0.225);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.24),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF556BB9).withOpacity(0.22),
-            blurRadius: size > 40 ? 14 : 8,
-            spreadRadius: -2,
-            offset: Offset(0, size > 40 ? 5 : 2),
-          ),
-        ],
+        borderRadius: radius,
+        border: Border.all(color: NeoGlassColors.glassBorder(context)),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.24),
+        borderRadius: radius,
         child: Image.asset(
           'assets/icon.png',
           width: size,

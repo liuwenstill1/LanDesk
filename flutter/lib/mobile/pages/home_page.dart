@@ -74,13 +74,9 @@ class HomePageState extends State<HomePage> {
             preferredSize: const Size.fromHeight(62),
             child: Container(
               decoration: BoxDecoration(
-                color: NeoGlassColors.glassSurface(context, opacity: 0.78),
-                border: Border(
-                  bottom: BorderSide(
-                    color: NeoGlassColors.glassHairline(context),
-                    width: 0.8,
-                  ),
-                ),
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? NeoGlassColors.darkCanvasTop
+                    : NeoGlassColors.canvasTop,
               ),
               child: SafeArea(
                 bottom: false,
@@ -174,30 +170,15 @@ class _NeoGlassBottomNav extends StatelessWidget {
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: isDark
-              ? const [Color(0xFF243048), Color(0xFF1D273B)]
-              : [
-                  Colors.white.withOpacity(0.95),
-                  const Color(0xFFF6F8FD).withOpacity(0.92),
-                ],
-        ),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withOpacity(0.10)
-              : const Color(0xFF8295C6).withOpacity(0.16),
-          width: 1.0,
-        ),
+        color: NeoGlassColors.sheetSurface(context),
+        border: Border.all(color: NeoGlassColors.glassBorder(context)),
         boxShadow: [
           BoxShadow(
             color: isDark
-                ? Colors.black.withOpacity(0.32)
-                : NeoGlassColors.shadowTint.withOpacity(0.16),
-            blurRadius: 20,
-            spreadRadius: -4,
-            offset: const Offset(0, 6),
+                ? Colors.black.withOpacity(0.30)
+                : NeoGlassColors.shadowTint.withOpacity(0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -206,7 +187,7 @@ class _NeoGlassBottomNav extends StatelessWidget {
           final page = pages[index];
           final active = index == selectedIndex;
           final activeFg = isDark
-              ? const Color(0xFFDDE6FF)
+              ? const Color(0xFFC9D3FF)
               : NeoGlassColors.accentDeep;
           return Expanded(
             child: Semantics(
@@ -220,22 +201,12 @@ class _NeoGlassBottomNav extends StatelessWidget {
                   duration: const Duration(milliseconds: 200),
                   curve: Curves.easeOutCubic,
                   decoration: BoxDecoration(
-                    gradient: active
-                        ? LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: isDark
-                                ? const [Color(0xFF394B8B), Color(0xFF2D3C73)]
-                                : const [Color(0xFFEEF2FE), Color(0xFFE3EAFF)],
-                          )
-                        : null,
+                    color: active
+                        ? (isDark
+                            ? NeoGlassColors.accent.withOpacity(0.20)
+                            : NeoGlassColors.accentSoft)
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(22),
-                    border: active
-                        ? Border.all(
-                            color: NeoGlassColors.accent.withOpacity(0.22),
-                            width: 0.8,
-                          )
-                        : null,
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
