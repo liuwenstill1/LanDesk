@@ -137,6 +137,9 @@ pub fn global_init() -> bool {
         hard.insert("disable-ab".to_owned(), "Y".to_owned());
         hard.insert("disable-account".to_owned(), "Y".to_owned());
         drop(hard);
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
         let mut defaults = config::DEFAULT_SETTINGS.write().unwrap();
         defaults.insert(
             config::keys::OPTION_DIRECT_SERVER.to_owned(),
