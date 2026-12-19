@@ -10,6 +10,7 @@ import '../pages/home_page.dart';
 import 'host_setup_guide_sheet.dart';
 import 'lan_host.dart';
 import 'lan_scanner_service.dart';
+import 'lan_wake_waiter.dart';
 
 class LanHomeController {
   Future<void> Function()? refresh;
@@ -432,65 +433,137 @@ class _LanHomePageState extends State<LanHomePage> {
   }
 
   Future<void> _showNeedsDirectAccessDialog(LanHost host) async {
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('电脑尚未开启「允许直接 IP 访问」'),
-        content: Text(
-          '已发现「${host.displayName}」(${host.ip})，但它的 21118 直连端口未开放。\n\n'
-          '请在电脑端 NeoDesk 左侧面板打开「允许远程控制」开关（官方 RustDesk 则在安全设置中勾选「允许直接 IP 访问」），然后下拉刷新即可直连。',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              showHostSetupGuideSheet(context);
-            },
-            child: const Text('查看连接指引'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              _connectToTarget(host, targetId: host.directTarget);
-            },
-            child: const Text('仍尝试直连'),
-          ),
-        ],
-      ),
-    );
+    await _showUnreachableSheet(host, needsDirectAccess: true);
   }
 
   Future<void> _showOfflineHostDialog(LanHost host) async {
-    await showDialog<void>(
+    await _showUnreachableSheet(host, needsDirectAccess: false);
+  }
+
+  /// Unified v9 B3 diagnostic sheet for unreachable / direct-access-off hosts.
+  Future<void> _showUnreachableSheet(
+    LanHost host, {
+    required bool needsDirectAccess,
+  }) async {
+    final selected = await showNeoSheet<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('${host.displayName} 当前离线或不可达'),
-        content: Text(
-          '暂时无法连接 ${host.directTarget}。请确认电脑已开机、NeoDesk 正在运行且与手机在同一局域网。',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('取消'),
-          ),
-          if (host.mac.isNotEmpty)
-            TextButton(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                _triggerWol(host);
-              },
-              child: const Text('远程唤醒 (WoL)'),
+      builder: (ctx) {
+        Widget actionRow({
+          required IconData icon,
+          required String title,
+          required String sub,
+          required String value,
+          bool highlight = false,
+        }) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: highlight
+                  ? NeoGlassColors.accentSoft
+                  : NeoGlassColors.wellTop,
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => Navigator.of(ctx).pop(value),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Row(
+                    children: [
+                      Icon(
+                        icon,
+                        size: 20,
+                        color: highlight
+                            ? NeoGlassColors.accent
+                            : NeoGlassColors.primaryText(ctx),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w600,
+                                color: highlight
+                                    ? NeoGlassColors.accent
+                                    : NeoGlassColors.primaryText(ctx),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              sub,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: NeoGlassColors.mutedText(ctx),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: NeoGlassColors.mutedText(ctx),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              _connectToTarget(host, targetId: host.directTarget);
-            },
-            child: const Text('仍尝试直连'),
+          );
+        }
+
+        return NeoSheet(
+          title: '${host.displayName} 暂时连不上',
+          subtitle: needsDirectAccess
+              ? '已发现 ${host.ip}，但 21118 直连端口未开放，请在电脑端开启「允许远程控制」'
+              : '无法连通 ${host.directTarget}，请确认电脑已开机且与手机在同一局域网',
+          cancelLabel: '关闭',
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!needsDirectAccess && host.mac.isNotEmpty)
+                actionRow(
+                  icon: Icons.power_settings_new_rounded,
+                  title: '唤醒这台电脑',
+                  sub: '发送 WoL 唤醒包，开机后自动连接',
+                  value: 'wol',
+                  highlight: true,
+                ),
+              actionRow(
+                icon: Icons.bolt_rounded,
+                title: '仍尝试直接连接',
+                sub: '直接连接 ${host.directTarget}',
+                value: 'connect',
+                highlight: needsDirectAccess || host.mac.isEmpty,
+              ),
+              actionRow(
+                icon: Icons.menu_book_outlined,
+                title: '查看连接指引',
+                sub: '检查防火墙与电脑端直连开关',
+                value: 'guide',
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
+
+    if (!mounted || selected == null) return;
+    switch (selected) {
+      case 'wol':
+        await _triggerWol(host);
+        break;
+      case 'connect':
+        await _connectToTarget(host, targetId: host.directTarget);
+        break;
+      case 'guide':
+        await showHostSetupGuideSheet(context);
+        break;
+    }
   }
 
   Future<void> _triggerWol(LanHost host) async {
@@ -498,12 +571,14 @@ class _LanHomePageState extends State<LanHomePage> {
       _showMessage('该主机暂无网卡 MAC 地址记录，无法发送唤醒包');
       return;
     }
-    final ok = await _scanner.sendWakeOnLan(host.mac);
-    _showMessage(
-      ok
-          ? '已向 ${host.displayName} (${host.mac}) 发送局域网唤醒包'
-          : '发送唤醒包失败，请检查网络连接',
+    final cameOnline = await showLanWakeWaiterSheet(
+      context: context,
+      host: host,
+      scanner: _scanner,
     );
+    if (cameOnline == true && mounted) {
+      await _connectToTarget(host, targetId: host.directTarget);
+    }
   }
 
   Future<void> _togglePin(LanHost host) async {
