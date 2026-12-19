@@ -88,7 +88,7 @@ class _SettingsState extends State<SettingsPage> {
     final subtle = NeoGlassColors.secondaryText(context);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
       children: [
         _sectionTitle(context, '常规与体验'),
         NeoGlassCard(
@@ -304,14 +304,13 @@ class _SettingsState extends State<SettingsPage> {
 
   Widget _sectionTitle(BuildContext context, String text) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
       child: Text(
         text,
         style: TextStyle(
           fontSize: 12.5,
-          fontWeight: FontWeight.w700,
-          color: NeoGlassColors.secondaryText(context),
-          letterSpacing: 0.3,
+          fontWeight: FontWeight.w500,
+          color: NeoGlassColors.mutedText(context),
         ),
       ),
     );
@@ -322,14 +321,10 @@ class _SettingsState extends State<SettingsPage> {
   }
 
   Widget _iconBox(IconData icon) {
-    return Container(
-      width: 34,
-      height: 34,
-      decoration: BoxDecoration(
-        color: NeoGlassColors.accent.withOpacity(0.11),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Icon(icon, size: 18, color: NeoGlassColors.accent),
+    return SizedBox(
+      width: 24,
+      height: 24,
+      child: Icon(icon, size: 20, color: NeoGlassColors.inkSecondary),
     );
   }
 
@@ -341,14 +336,12 @@ class _SettingsState extends State<SettingsPage> {
     required VoidCallback onTap,
   }) {
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 13),
         child: Row(
           children: [
-            _iconBox(icon),
-            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,8 +349,8 @@ class _SettingsState extends State<SettingsPage> {
                   Text(
                     title,
                     style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
                       color: NeoGlassColors.primaryText(context),
                     ),
                   ),
@@ -366,8 +359,8 @@ class _SettingsState extends State<SettingsPage> {
                     Text(
                       subtitle,
                       style: TextStyle(
-                        fontSize: 12,
-                        color: NeoGlassColors.secondaryText(context),
+                        fontSize: 12.5,
+                        color: NeoGlassColors.mutedText(context),
                       ),
                     ),
                   ],
@@ -393,17 +386,15 @@ class _SettingsState extends State<SettingsPage> {
     required ValueChanged<bool>? onChanged,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
         children: [
-          _iconBox(icon),
-          const SizedBox(width: 12),
           Expanded(
             child: Text(
               title,
               style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
                 color: NeoGlassColors.primaryText(context),
               ),
             ),
