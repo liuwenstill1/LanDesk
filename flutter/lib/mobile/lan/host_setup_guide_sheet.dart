@@ -121,11 +121,11 @@ class _GuideSteps extends StatelessWidget {
         const SizedBox(height: 10),
         const _StepCard(
           step: 3,
-          title: '设置固定密码，手机一键直连',
+          title: '连接同一局域网，即点即连',
           lines: [
-            '在电脑端点击「设固定密码」。',
             '手机与电脑连接同一个 Wi-Fi，回到首页下拉刷新。',
-            '看到绿点后点击「连接」，首次输入密码并勾选「记住密码」，之后一键直连。',
+            '看到绿点后点击设备卡片，免密码直接进入远程桌面。',
+            '后续统一加密与授权将由 NanoPi Hub 集中管理。',
           ],
         ),
         const SizedBox(height: 14),

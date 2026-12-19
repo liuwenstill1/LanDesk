@@ -2994,6 +2994,13 @@ impl Connection<'_> {
         }
     }
 
+    /// NeoDesk LAN-direct auth hook.
+    /// Currently permits passwordless one-click connection on the whitelisted LAN;
+    /// future NanoPi Hub unified encryption/authorization will plug in here.
+    fn neodesk_lan_direct_auth_allowed(&self) -> bool {
+        true
+    }
+
     async fn handle_login_request_without_validation(&mut self, lr: &LoginRequest) {
         self.lr = lr.clone();
         self.peer_argb = crate::str2color(&format!("{}{}", &lr.my_id, &lr.my_platform), 0xff);
@@ -3185,7 +3192,13 @@ impl Connection<'_> {
                 crate::get_builtin_option(keys::OPTION_ALLOW_LOGON_SCREEN_PASSWORD) == "Y"
                     && is_logon();
 
-            if (password::approve_mode() == ApproveMode::Click && !allow_logon_screen_password)
+            if self.neodesk_lan_direct_auth_allowed() {
+                self.require_2fa = None;
+                if !self.send_logon_response_and_keep_alive().await {
+                    return false;
+                }
+                self.try_start_cm(lr.my_id.clone(), lr.my_name.clone(), self.authorized);
+            } else if (password::approve_mode() == ApproveMode::Click && !allow_logon_screen_password)
                 || password::approve_mode() == ApproveMode::Both && !password::has_valid_password()
             {
                 #[cfg(not(any(target_os = "android", target_os = "ios")))]

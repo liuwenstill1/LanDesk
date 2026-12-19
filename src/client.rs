@@ -4766,10 +4766,8 @@ pub async fn handle_hash(
     }
 
     let password = if password.is_empty() {
-        // login without password, the remote side can click accept
-        if !request_approval {
-            interface.msgbox("input-password", "Password Required", "", "");
-        }
+        // NeoDesk LAN-direct instant connect: skip the password prompt and let
+        // the server authorize directly (future NanoPi Hub auth hook).
         Vec::new()
     } else {
         let mut hasher = Sha256::new();
