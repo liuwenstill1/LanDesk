@@ -313,227 +313,98 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
         LanHostNetworkHelper.formatConnectTarget(primaryIp, _directPort);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildHeroStatusCard(context, isReady),
-          const SizedBox(height: 12),
-          _buildNetworkCard(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 620;
+          final leftCard = _buildV9HostIdentityCard(
             context: context,
             isReady: isReady,
             connectTarget: connectTarget,
-          ),
-          const SizedBox(height: 12),
-          _buildPasswordCard(context),
-          const SizedBox(height: 12),
-          _buildQuickControlsCard(context),
-          if (widget.helpCard != null) ...[
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: widget.helpCard!,
-            ),
-          ],
-          const SizedBox(height: 14),
-          _buildFooter(context),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeroStatusCard(BuildContext context, bool isReady) {
-    final ink = NeoGlassColors.primaryText(context);
-    final subtle = NeoGlassColors.secondaryText(context);
-    final statusColor = widget.svcStopped
-        ? NeoGlassColors.danger
-        : (isReady ? NeoGlassColors.success : NeoGlassColors.warning);
-    final headline = widget.svcStopped
-        ? '被控服务已停止'
-        : (isReady ? '等待手机远程控制' : '局域网直连已关闭');
-    final subline = widget.svcStopped
-        ? '点击右侧按钮启动本地服务'
-        : '同一 Wi-Fi 下打开手机 NeoDesk 即可直连 · $_hostname';
-
-    return NeoGlassCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      child: Row(
-        children: [
-          const NeoAppIcon(size: 46),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        headline,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
-                          color: ink,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: statusColor,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  subline,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: subtle),
+          );
+          final rightColumn = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildQuickControlsCard(context),
+              if (widget.helpCard != null) ...[
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius:
+                      BorderRadius.circular(NeoGlassColors.radiusCard),
+                  child: widget.helpCard!,
                 ),
               ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (widget.svcStopped)
-            NeoGlassButton(
-              label: '启动',
-              compact: true,
-              onPressed: () => start_service(true),
-            )
-          else if (!_directEnabled)
-            NeoGlassButton(
-              label: '开启',
-              compact: true,
-              onPressed: () => _toggleDirectServer(true),
-            )
-          else
-            NeoIconButton(
-              tooltip: '设置',
-              icon: Icons.settings_outlined,
-              onPressed: widget.onOpenSettings,
-            ),
-        ],
+            ],
+          );
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (wide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 11, child: leftCard),
+                    const SizedBox(width: 14),
+                    Expanded(flex: 9, child: rightColumn),
+                  ],
+                )
+              else ...[
+                leftCard,
+                const SizedBox(height: 12),
+                rightColumn,
+              ],
+              const SizedBox(height: 14),
+              _buildFooter(context),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildNetworkCard({
+  Widget _buildPasswordDigits(BuildContext context, String text) {
+    final chars = text.split('');
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: chars.map((ch) {
+        return Container(
+          width: 30,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: NeoGlassColors.wellTop,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            ch,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'monospace',
+              color: NeoGlassColors.primaryText(context),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildV9HostIdentityCard({
     required BuildContext context,
     required bool isReady,
     required String connectTarget,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final ink = NeoGlassColors.primaryText(context);
     final subtle = NeoGlassColors.secondaryText(context);
     final muted = NeoGlassColors.mutedText(context);
-
-    return NeoGlassCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          NeoRecessedWell(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-            borderRadius: 12,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '本机局域网地址 (端口 $_directPort)',
-                        style: TextStyle(fontSize: 11, color: muted),
-                      ),
-                      const SizedBox(height: 3),
-                      SelectableText(
-                        _loadingIps
-                            ? '正在检测...'
-                            : (connectTarget.isNotEmpty
-                                ? connectTarget
-                                : '未连接局域网'),
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'monospace',
-                          color: ink,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                NeoIconButton(
-                  tooltip: '复制地址',
-                  icon: Icons.copy_rounded,
-                  size: 32,
-                  onPressed: connectTarget.isEmpty
-                      ? null
-                      : () => _copyText(connectTarget, '局域网地址'),
-                ),
-                const SizedBox(width: 6),
-                NeoIconButton(
-                  tooltip: '刷新 IP',
-                  icon: Icons.refresh_rounded,
-                  size: 32,
-                  onPressed: _refreshAddresses,
-                ),
-              ],
-            ),
-          ),
-          if (_addresses.length > 1) ...[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: _addresses.skip(1).take(3).map((item) {
-                final addr = LanHostNetworkHelper.formatConnectTarget(
-                    item.ip, _directPort);
-                return InkWell(
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: () => _copyText(addr, '备用 IP'),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withOpacity(0.07)
-                          : NeoGlassColors.canvasTop,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: NeoGlassColors.glassHairline(context),
-                      ),
-                    ),
-                    child: Text(
-                      addr,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontFamily: 'monospace',
-                        color: subtle,
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPasswordCard(BuildContext context) {
-    final ink = NeoGlassColors.primaryText(context);
-    final subtle = NeoGlassColors.secondaryText(context);
-    final muted = NeoGlassColors.mutedText(context);
+    final statusColor = widget.svcStopped
+        ? NeoGlassColors.danger
+        : (isReady ? NeoGlassColors.success : NeoGlassColors.warning);
+    final statusText = widget.svcStopped
+        ? '被控服务已停止'
+        : (isReady ? '可以被连接' : '局域网直连已关闭');
 
     return Consumer<ServerModel>(
       builder: (context, model, _) {
@@ -542,82 +413,194 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
         final oneTimeText = model.serverPasswd.text.trim();
 
         return NeoGlassCard(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (showOneTime && oneTimeText.isNotEmpty) ...[
-                NeoRecessedWell(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-                  borderRadius: 12,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              '临时访问密码',
-                              style: TextStyle(fontSize: 11, color: muted),
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: statusColor,
+                                shape: BoxShape.circle,
+                              ),
                             ),
-                            const SizedBox(height: 3),
-                            SelectableText(
-                              oneTimeText,
+                            const SizedBox(width: 6),
+                            Text(
+                              statusText,
                               style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                                fontFamily: 'monospace',
-                                color: ink,
-                                letterSpacing: 2.2,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: statusColor,
                               ),
                             ),
                           ],
                         ),
-                      ),
-                      NeoIconButton(
-                        tooltip: '复制临时密码',
-                        icon: Icons.copy_rounded,
-                        size: 32,
-                        onPressed: () => _copyText(oneTimeText, '临时密码'),
-                      ),
-                      const SizedBox(width: 6),
-                      NeoIconButton(
-                        tooltip: '刷新临时密码',
-                        icon: Icons.refresh_rounded,
-                        size: 32,
-                        onPressed: () => bind.mainUpdateTemporaryPassword(),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-              ],
-              Row(
-                children: [
-                  Icon(
-                    _permanentPasswordSet
-                        ? Icons.verified_rounded
-                        : Icons.key_rounded,
-                    size: 16,
-                    color: _permanentPasswordSet
-                        ? NeoGlassColors.success
-                        : NeoGlassColors.accent,
-                  ),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Text(
-                      _permanentPasswordSet
-                          ? '已设固定密码，手机可随时直连'
-                          : '设置固定密码后可无人值守直连',
-                      style: TextStyle(fontSize: 12, color: subtle),
+                        const SizedBox(height: 16),
+                        Text(
+                          '本机地址',
+                          style: TextStyle(fontSize: 12, color: muted),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  NeoDeviceArt(
+                    kind: Platform.isMacOS
+                        ? NeoDeviceArtKind.laptop
+                        : NeoDeviceArtKind.monitor,
+                    offline: !isReady,
+                    width: 62,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: SelectableText(
+                      _loadingIps
+                          ? '正在检测...'
+                          : (connectTarget.isNotEmpty
+                              ? connectTarget
+                              : '未连接局域网'),
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'monospace',
+                        color: isReady ? ink : muted,
+                        letterSpacing: -0.4,
+                      ),
+                    ),
+                  ),
+                  NeoIconButton(
+                    tooltip: '刷新 IP',
+                    icon: Icons.refresh_rounded,
+                    size: 34,
+                    onPressed: _refreshAddresses,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '端口 $_directPort · $_hostname',
+                style: TextStyle(fontSize: 12, color: muted),
+              ),
+              if (_addresses.length > 1) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: _addresses.skip(1).take(3).map((item) {
+                    final addr = LanHostNetworkHelper.formatConnectTarget(
+                        item.ip, _directPort);
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => _copyText(addr, '备用 IP'),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: NeoGlassColors.wellTop,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          addr,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontFamily: 'monospace',
+                            color: subtle,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Text(
+                    '访问密码',
+                    style: TextStyle(fontSize: 12, color: muted),
+                  ),
+                  const Spacer(),
+                  Text(
+                    _permanentPasswordSet ? '已设固定密码' : '临时密码',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: _permanentPasswordSet
+                          ? NeoGlassColors.success
+                          : subtle,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (showOneTime && oneTimeText.isNotEmpty)
+                _buildPasswordDigits(context, oneTimeText)
+              else
+                Text(
+                  _permanentPasswordSet
+                      ? '已启用固定密码，手机可直接连接'
+                      : '点击下方按钮设置固定密码',
+                  style: TextStyle(fontSize: 13, color: subtle),
+                ),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  if (widget.svcStopped)
+                    NeoGlassButton(
+                      label: '启动本地服务',
+                      compact: true,
+                      onPressed: () => start_service(true),
+                    )
+                  else if (!_directEnabled)
+                    NeoGlassButton(
+                      label: '开启远程控制',
+                      compact: true,
+                      onPressed: () => _toggleDirectServer(true),
+                    )
+                  else
+                    NeoGlassButton(
+                      label: showOneTime && oneTimeText.isNotEmpty
+                          ? '复制地址和密码'
+                          : '复制局域网地址',
+                      icon: Icons.copy_rounded,
+                      compact: true,
+                      onPressed: connectTarget.isEmpty
+                          ? null
+                          : () {
+                              final clip = showOneTime && oneTimeText.isNotEmpty
+                                  ? '$connectTarget  密码: $oneTimeText'
+                                  : connectTarget;
+                              _copyText(clip, '连接信息');
+                            },
+                    ),
+                  if (showOneTime && oneTimeText.isNotEmpty)
+                    NeoGlassButton(
+                      label: '换一个密码',
+                      icon: Icons.refresh_rounded,
+                      primary: false,
+                      compact: true,
+                      onPressed: () => bind.mainUpdateTemporaryPassword(),
+                    ),
                   NeoGlassButton(
-                    label: _permanentPasswordSet ? '修改密码' : '设固定密码',
+                    label: _permanentPasswordSet ? '修改固定密码' : '设固定密码',
+                    primary: false,
                     compact: true,
-                    primary: !_permanentPasswordSet,
                     onPressed: () {
                       setPasswordDialog(notEmptyCallback: _syncOptions);
                     },

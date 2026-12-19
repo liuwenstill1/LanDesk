@@ -435,181 +435,52 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
     }).toList();
   }
 
-  Widget _buildHostCard(BuildContext context, LanHost host) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ink = NeoGlassColors.primaryText(context);
-    final muted = NeoGlassColors.mutedText(context);
-    final isOffline = host.status == LanHostStatus.offline;
-    final isReady = host.status == LanHostStatus.directReady;
-    final platform = host.osPlatform;
-
-    final List<Color> thumbColors;
-    final Color osColor;
-    final IconData osIcon;
-    switch (platform) {
-      case LanHostPlatform.windows:
-        thumbColors = isDark
-            ? const [Color(0xFF2B3A63), Color(0xFF213152)]
-            : const [Color(0xFFE7EEFF), Color(0xFFD8E5FD), Color(0xFFD2F0FB)];
-        osColor = NeoGlassColors.accent;
-        osIcon = Icons.desktop_windows_rounded;
-        break;
+  NeoDeviceArtKind _artKindFor(LanHostPlatform p) {
+    switch (p) {
       case LanHostPlatform.macos:
-        thumbColors = isDark
-            ? const [Color(0xFF333655), Color(0xFF262B45)]
-            : const [Color(0xFFEFEAFE), Color(0xFFE2E9FE), Color(0xFFFCEAF4)];
-        osColor = isDark ? const Color(0xFFC0CBE0) : const Color(0xFF5D6B84);
-        osIcon = Icons.laptop_mac_rounded;
-        break;
+        return NeoDeviceArtKind.laptop;
       case LanHostPlatform.linux:
-        thumbColors = isDark
-            ? const [Color(0xFF3E342D), Color(0xFF2F2824)]
-            : const [Color(0xFFFFF1E6), Color(0xFFFCE5D5)];
-        osColor = const Color(0xFFD98245);
-        osIcon = Icons.terminal_rounded;
-        break;
+        return NeoDeviceArtKind.miniPc;
+      case LanHostPlatform.windows:
       case LanHostPlatform.unknown:
-        thumbColors = isDark
-            ? const [Color(0xFF2B3447), Color(0xFF222A3B)]
-            : const [Color(0xFFEAF0FC), Color(0xFFDFE7F7)];
-        osColor = NeoGlassColors.secondaryText(context);
-        osIcon = Icons.computer_rounded;
-        break;
+        return NeoDeviceArtKind.monitor;
     }
-
-    final meta = <String>[host.directTarget];
-    if (isReady && host.latencyMs != null) {
-      meta.add('${host.latencyMs}ms');
-    } else if (isOffline) {
-      meta.add('离线');
-    }
-
-    return NeoGlassCard(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      borderRadius: 16,
-      opacity: isOffline ? 0.76 : 1.0,
-      onTap: () => _connectHost(host),
-      child: Row(
-        children: [
-          NeoMiniScreenThumbnail(
-            icon: osIcon,
-            gradientColors: thumbColors,
-            iconColor: osColor,
-            offline: isOffline,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        host.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                          color: isOffline
-                              ? NeoGlassColors.secondaryText(context)
-                              : ink,
-                        ),
-                      ),
-                    ),
-                    if (isReady) ...[
-                      const SizedBox(width: 7),
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: NeoGlassColors.success,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  meta.join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontFamily: 'monospace',
-                    color: muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (isOffline && host.mac.isNotEmpty)
-            NeoGlassButton(
-              label: '唤醒',
-              primary: false,
-              compact: true,
-              onPressed: () async {
-                final ok = await _scanner.sendWakeOnLan(host.mac);
-                showToast(ok ? '已发送局域网唤醒包' : '发送唤醒包失败');
-              },
-            )
-          else ...[
-            NeoIconButton(
-              tooltip: '文件传输',
-              icon: Icons.folder_open_rounded,
-              size: 32,
-              onPressed: () => _connectHost(host, isFileTransfer: true),
-            ),
-            const SizedBox(width: 8),
-            NeoGlassButton(
-              label: '连接桌面',
-              primary: !isOffline,
-              compact: true,
-              onPressed: () => _connectHost(host),
-            ),
-          ],
-        ],
-      ),
-    );
   }
 
-  Widget _buildFilterPill(
-    BuildContext context, {
-    required String label,
-    required bool active,
-    required VoidCallback onTap,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          decoration: active
-              ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  color: isDark ? const Color(0xFF232A38) : Colors.white,
-                  border: Border.all(color: NeoGlassColors.glassBorder(context)),
-                )
-              : null,
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-              color: active
-                  ? NeoGlassColors.primaryText(context)
-                  : NeoGlassColors.secondaryText(context),
-            ),
-          ),
-        ),
-      ),
+  Widget _buildV9DesktopDeviceCard(BuildContext context, LanHost host) {
+    final isOffline = host.status == LanHostStatus.offline;
+    final isReady = host.status == LanHostStatus.directReady;
+    final canWake = isOffline && host.mac.isNotEmpty;
+    final statusLabel = isReady
+        ? (host.latencyMs != null ? '在线 ${host.latencyMs} ms' : '在线')
+        : (host.status == LanHostStatus.needsDirectAccess ? '需开直连' : '离线');
+    final statusColor = isReady
+        ? NeoGlassColors.success
+        : (host.status == LanHostStatus.needsDirectAccess
+            ? NeoGlassColors.warning
+            : NeoGlassColors.mutedText(context));
+
+    return NeoDeviceCard(
+      name: host.displayName,
+      statusLabel: statusLabel,
+      statusColor: statusColor,
+      footerText: host.directTarget,
+      artKind: _artKindFor(host.osPlatform),
+      offline: isOffline,
+      showStatusDot: !isOffline,
+      actionIcon: canWake
+          ? Icons.power_settings_new_rounded
+          : Icons.arrow_forward_rounded,
+      actionPrimary: !isOffline,
+      onTap: () => _connectHost(host),
+      onActionTap: () async {
+        if (canWake) {
+          final ok = await _scanner.sendWakeOnLan(host.mac);
+          showToast(ok ? '已发送局域网唤醒包' : '发送唤醒包失败');
+        } else {
+          await _connectHost(host);
+        }
+      },
     );
   }
 
@@ -733,38 +604,28 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
 
             // Filter row + scan progress
             Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
-                SizedBox(
-                  width: 240,
-                  child: NeoRecessedWell(
-                    padding: const EdgeInsets.all(3),
-                    borderRadius: 10,
-                    child: Row(
-                      children: [
-                        _buildFilterPill(
-                          context,
-                          label: '全部 (${_hosts.length})',
-                          active: _filter == _DesktopHostFilter.all,
-                          onTap: () =>
-                              setState(() => _filter = _DesktopHostFilter.all),
-                        ),
-                        _buildFilterPill(
-                          context,
-                          label: 'Windows',
-                          active: _filter == _DesktopHostFilter.windows,
-                          onTap: () => setState(
-                              () => _filter = _DesktopHostFilter.windows),
-                        ),
-                        _buildFilterPill(
-                          context,
-                          label: 'Mac',
-                          active: _filter == _DesktopHostFilter.macos,
-                          onTap: () => setState(
-                              () => _filter = _DesktopHostFilter.macos),
-                        ),
-                      ],
-                    ),
-                  ),
+                NeoTabText(
+                  label: '全部 (${_hosts.length})',
+                  selected: _filter == _DesktopHostFilter.all,
+                  onTap: () =>
+                      setState(() => _filter = _DesktopHostFilter.all),
+                ),
+                const SizedBox(width: 18),
+                NeoTabText(
+                  label: 'Windows',
+                  selected: _filter == _DesktopHostFilter.windows,
+                  onTap: () =>
+                      setState(() => _filter = _DesktopHostFilter.windows),
+                ),
+                const SizedBox(width: 18),
+                NeoTabText(
+                  label: 'Mac',
+                  selected: _filter == _DesktopHostFilter.macos,
+                  onTap: () =>
+                      setState(() => _filter = _DesktopHostFilter.macos),
                 ),
                 const Spacer(),
                 if (_isDeepScanning)
@@ -787,9 +648,9 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
                   ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
 
-            // Discovered & saved LAN computers list
+            // Discovered & saved LAN computers grid (v9 F4 Mi-Home cards)
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
@@ -801,9 +662,11 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.radar_rounded,
-                                    size: 34, color: muted),
-                                const SizedBox(height: 10),
+                                const NeoDeviceArt(
+                                  kind: NeoDeviceArtKind.monitor,
+                                  width: 84,
+                                ),
+                                const SizedBox(height: 12),
                                 Text(
                                   '暂未发现其他局域网电脑',
                                   style: TextStyle(
@@ -832,10 +695,18 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
                             ),
                           ),
                         )
-                      : ListView.builder(
+                      : GridView.builder(
+                          gridDelegate:
+                              const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 230,
+                            mainAxisExtent: 132,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                          ),
                           itemCount: filtered.length,
                           itemBuilder: (context, index) =>
-                              _buildHostCard(context, filtered[index]),
+                              _buildV9DesktopDeviceCard(
+                                  context, filtered[index]),
                         ),
             ),
           ],

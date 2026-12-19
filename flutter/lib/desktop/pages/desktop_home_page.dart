@@ -38,6 +38,7 @@ const borderColor = Color(0xFF0A84FF);
 class _DesktopHomePageState extends State<DesktopHomePage>
     with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
   final _leftPaneScrollController = ScrollController();
+  int _desktopTabIndex = 0;
 
   @override
   bool get wantKeepAlive => true;
@@ -75,18 +76,47 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget build(BuildContext context) {
     super.build(context);
     return _buildBlock(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          buildLeftPane(context),
-          VerticalDivider(
-            width: 1,
-            color: NeoGlassColors.glassHairline(context),
-          ),
-          const Expanded(
-            child: LanDesktopControllerPanel(),
-          ),
-        ],
+      child: NeoGlassBackground(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 12, 18, 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  NeoTabText(
+                    label: '本机',
+                    selected: _desktopTabIndex == 0,
+                    onTap: () => setState(() => _desktopTabIndex = 0),
+                  ),
+                  const SizedBox(width: 22),
+                  NeoTabText(
+                    label: '控制其他电脑',
+                    selected: _desktopTabIndex == 1,
+                    onTap: () => setState(() => _desktopTabIndex = 1),
+                  ),
+                  const Spacer(),
+                  NeoIconButton(
+                    tooltip: '设置',
+                    icon: Icons.settings_outlined,
+                    size: 36,
+                    onPressed: DesktopTabPage.onAddSetting,
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: IndexedStack(
+                index: _desktopTabIndex,
+                children: [
+                  buildLeftPane(context),
+                  const LanDesktopControllerPanel(),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -99,37 +129,31 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget buildLeftPane(BuildContext context) {
     return ChangeNotifierProvider.value(
       value: gFFI.serverModel,
-      child: SizedBox(
-        width: kLanDesktopPanelWidth,
-        child: NeoGlassBackground(
-          child: Column(
-            children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  controller: _leftPaneScrollController,
-                  child: Obx(() {
-                    final stopped = svcStopped.value;
-                    final help = _buildLanHelpCard();
-                    _scheduleWindowResize();
-                    return Column(
-                      key: _childKey,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        LanDesktopHostPanel(
-                          svcStopped: stopped,
-                          helpCard: help,
-                          onOpenSettings: DesktopTabPage.onAddSetting,
-                          onQuit: _quitApp,
-                          onLayoutChanged: _scheduleWindowResize,
-                        ),
-                      ],
-                    );
-                  }),
-                ),
+      child: SingleChildScrollView(
+        controller: _leftPaneScrollController,
+        child: Obx(() {
+          final stopped = svcStopped.value;
+          final help = _buildLanHelpCard();
+          _scheduleWindowResize();
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 860),
+              child: Column(
+                key: _childKey,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LanDesktopHostPanel(
+                    svcStopped: stopped,
+                    helpCard: help,
+                    onOpenSettings: DesktopTabPage.onAddSetting,
+                    onQuit: _quitApp,
+                    onLayoutChanged: _scheduleWindowResize,
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        }),
       ),
     );
   }
