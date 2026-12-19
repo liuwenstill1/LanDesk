@@ -25,7 +25,7 @@ import '../../models/shortcut_model.dart';
 import '../../utils/image.dart';
 import '../keyboard/landesk_keyboard_dock.dart';
 import '../touch/landesk_touch_engine.dart';
-import '../touch/quick_control_ball.dart';
+import '../touch/lan_session_toolbar.dart';
 import '../touch/touch_settings.dart';
 import '../widgets/dialog.dart';
 import '../widgets/custom_scale_widget.dart';
@@ -795,7 +795,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
           FloatingMouse(
             ffi: gFFI,
           ),
-        Obx(() => QuickControlBall(
+        Obx(() => LanSessionToolbar(
               ffi: gFFI,
               settings: _touchSettings,
               hidden: _showEdit ||

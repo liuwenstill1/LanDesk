@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../common.dart';
+import '../../common/neo_glass_theme.dart';
 import '../../consts.dart';
 import '../../models/input_model.dart';
 import '../../models/platform_model.dart';
@@ -429,33 +430,33 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
 
     switch (holdState) {
       case ModifierHoldState.off:
-        bg = const Color(0xFF282C34);
-        border = Colors.white.withOpacity(0.10);
-        fg = Colors.white.withOpacity(0.92);
+        bg = Colors.white;
+        border = Colors.transparent;
+        fg = NeoGlassColors.inkPrimary;
         break;
       case ModifierHoldState.oneShot:
-        bg = const Color(0xFF2563EB);
-        border = const Color(0xFF60A5FA);
+        bg = NeoGlassColors.accent;
+        border = NeoGlassColors.accent;
         fg = Colors.white;
         break;
       case ModifierHoldState.locked:
-        bg = const Color(0xFFD97706);
-        border = const Color(0xFFFBBF24);
+        bg = NeoGlassColors.warning;
+        border = NeoGlassColors.warning;
         fg = Colors.white;
         break;
     }
 
     return Padding(
-      padding: const EdgeInsets.only(right: 5),
+      padding: const EdgeInsets.only(right: 6),
       child: Material(
         color: bg,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: border, width: 1),
         ),
         child: InkWell(
           canRequestFocus: false,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(16),
           onTap: () => _onTapModifier(key),
           onLongPress: () => _onLongPressModifier(key),
           child: Container(
@@ -496,36 +497,30 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
   }
 
   Widget _buildShortcutPill(RemoteShortcutSpec spec) {
-    final bg = spec.highlighted
-        ? const Color(0xFF1D4ED8).withOpacity(0.85)
-        : const Color(0xFF252932);
-    final border = spec.highlighted
-        ? const Color(0xFF60A5FA).withOpacity(0.7)
-        : Colors.white.withOpacity(0.08);
+    final bg = spec.highlighted ? NeoGlassColors.accent : Colors.white;
+    final fg = spec.highlighted ? Colors.white : NeoGlassColors.inkPrimary;
 
     final button = Padding(
-      padding: const EdgeInsets.only(right: 5),
+      padding: const EdgeInsets.only(right: 6),
       child: Material(
         color: bg,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: border, width: 1),
-        ),
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           canRequestFocus: false,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           onTap: () => _sendShortcut(spec),
           child: Container(
             height: 32,
             constraints: const BoxConstraints(minWidth: 34),
-            padding: const EdgeInsets.symmetric(horizontal: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             alignment: Alignment.center,
             child: spec.icon != null
-                ? Icon(spec.icon, size: 17, color: Colors.white)
+                ? Icon(spec.icon, size: 17, color: fg)
                 : Text(
                     spec.label,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: fg,
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
@@ -564,24 +559,19 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: selected
-                            ? const Color(0xFF3B82F6).withOpacity(0.28)
+                            ? NeoGlassColors.accentSoft
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: selected
-                              ? const Color(0xFF60A5FA).withOpacity(0.75)
-                              : Colors.white.withOpacity(0.12),
-                        ),
                       ),
                       child: Text(
                         shortcutGroupLabel(group),
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           fontWeight:
                               selected ? FontWeight.w700 : FontWeight.w500,
                           color: selected
-                              ? const Color(0xFF93C5FD)
-                              : Colors.white70,
+                              ? NeoGlassColors.accent
+                              : NeoGlassColors.inkSecondary,
                         ),
                       ),
                     ),
@@ -592,15 +582,15 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
           ),
           Container(
             margin: const EdgeInsets.only(right: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.08),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
               isMac ? 'Mac' : 'Win',
               style: const TextStyle(
-                color: Colors.white70,
+                color: NeoGlassColors.inkSecondary,
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
               ),
@@ -612,7 +602,7 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               icon: const Icon(Icons.layers_clear_rounded,
-                  size: 16, color: Colors.amberAccent),
+                  size: 16, color: NeoGlassColors.warning),
               onPressed: releaseAllModifiers,
             ),
           if (!widget.showInputBar)
@@ -621,7 +611,7 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               icon: const Icon(Icons.keyboard_rounded,
-                  size: 17, color: Colors.white70),
+                  size: 17, color: NeoGlassColors.inkSecondary),
               onPressed: widget.onRequestOpenKeyboard,
             ),
           IconButton(
@@ -631,7 +621,7 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
             icon: Icon(
               _pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
               size: 16,
-              color: _pinned ? const Color(0xFF60A5FA) : Colors.white60,
+              color: _pinned ? NeoGlassColors.accent : NeoGlassColors.inkMuted,
             ),
             onPressed: () {
               HapticFeedback.selectionClick();
@@ -643,7 +633,7 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 34, minHeight: 32),
             icon: const Icon(Icons.keyboard_hide_rounded,
-                size: 18, color: Colors.white70),
+                size: 18, color: NeoGlassColors.inkSecondary),
             onPressed: () {
               HapticFeedback.selectionClick();
               if (!widget.showInputBar && _pinned) {
@@ -672,7 +662,7 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
           Container(
             width: 1,
             margin: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
-            color: Colors.white.withOpacity(0.16),
+            color: const Color(0xFFE0E2E7),
           ),
           ...presets.map(_buildShortcutPill),
         ],
@@ -688,10 +678,10 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
     final isPrompt = _inputMode == _InputDockMode.promptBar;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
-      decoration: BoxDecoration(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+      decoration: const BoxDecoration(
         border: Border(
-          top: BorderSide(color: Colors.white.withOpacity(0.08)),
+          top: BorderSide(color: Color(0xFFE6E7EB), width: 0.5),
         ),
       ),
       child: Row(
@@ -701,36 +691,37 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
           Padding(
             padding: const EdgeInsets.only(bottom: 2, right: 6),
             child: InkWell(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
               onTap: _toggleInputMode,
               child: Container(
-                height: 34,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 9),
                 decoration: BoxDecoration(
                   color: isPrompt
-                      ? const Color(0xFF1E3A8A).withOpacity(0.8)
-                      : const Color(0xFF065F46).withOpacity(0.85),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isPrompt
-                        ? const Color(0xFF60A5FA).withOpacity(0.6)
-                        : const Color(0xFF34D399).withOpacity(0.6),
-                  ),
+                      ? NeoGlassColors.accentSoft
+                      : NeoGlassColors.successBg,
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 alignment: Alignment.center,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      isPrompt ? Icons.chat_bubble_outline_rounded : Icons.bolt_rounded,
+                      isPrompt
+                          ? Icons.chat_bubble_outline_rounded
+                          : Icons.bolt_rounded,
                       size: 13,
-                      color: Colors.white,
+                      color: isPrompt
+                          ? NeoGlassColors.accent
+                          : NeoGlassColors.success,
                     ),
                     const SizedBox(width: 3),
                     Text(
                       isPrompt ? '直输' : '实时',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: isPrompt
+                            ? NeoGlassColors.accent
+                            : NeoGlassColors.success,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -746,21 +737,20 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
               child: Tooltip(
                 message: '切换发送方式：智能(自动) / 直输(Unicode) / 秒贴(剪贴板)',
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(10),
                   onTap: _cycleDeliveryPref,
                   child: Container(
-                    height: 34,
-                    padding: const EdgeInsets.symmetric(horizontal: 7),
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF252932),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.white.withOpacity(0.12)),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       _deliveryLabel(),
                       style: const TextStyle(
-                        color: Colors.white70,
+                        color: NeoGlassColors.inkSecondary,
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
                       ),
@@ -779,38 +769,36 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: NeoGlassColors.inkPrimary,
                       fontSize: 14,
                       height: 1.35,
                     ),
-                    cursorColor: const Color(0xFF60A5FA),
+                    cursorColor: NeoGlassColors.accent,
                     decoration: InputDecoration(
                       isDense: true,
                       filled: true,
-                      fillColor: const Color(0xFF232730),
+                      fillColor: Colors.white,
                       contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
+                        horizontal: 12,
+                        vertical: 9,
                       ),
-                      hintText: '输入中文 / AI 提示词（支持手机语音输入）...',
-                      hintStyle: TextStyle(
-                        color: Colors.white.withOpacity(0.42),
-                        fontSize: 12.5,
+                      hintText: '输入中文 / AI 提示词...',
+                      hintStyle: const TextStyle(
+                        color: NeoGlassColors.inkMuted,
+                        fontSize: 13,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide:
-                            BorderSide(color: Colors.white.withOpacity(0.12)),
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide:
-                            BorderSide(color: Colors.white.withOpacity(0.12)),
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(14),
                         borderSide: const BorderSide(
-                          color: Color(0xFF60A5FA),
+                          color: NeoGlassColors.accent,
                           width: 1.2,
                         ),
                       ),
@@ -839,33 +827,31 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
                       _realtimeFocusNode.requestFocus();
                     },
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: NeoGlassColors.inkPrimary,
                       fontSize: 13.5,
                     ),
-                    cursorColor: const Color(0xFF34D399),
+                    cursorColor: NeoGlassColors.success,
                     decoration: InputDecoration(
                       isDense: true,
                       filled: true,
-                      fillColor: const Color(0xFF1F2B26),
+                      fillColor: Colors.white,
                       contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
+                        horizontal: 12,
+                        vertical: 9,
                       ),
-                      hintText: '实时键入模式：敲字直传电脑（适合终端/代码）',
-                      hintStyle: TextStyle(
-                        color: Colors.white.withOpacity(0.55),
-                        fontSize: 12,
+                      hintText: '实时键入模式：敲字直传电脑',
+                      hintStyle: const TextStyle(
+                        color: NeoGlassColors.inkMuted,
+                        fontSize: 12.5,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(
-                          color: const Color(0xFF34D399).withOpacity(0.45),
-                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(14),
                         borderSide: const BorderSide(
-                          color: Color(0xFF34D399),
+                          color: NeoGlassColors.success,
                           width: 1.2,
                         ),
                       ),
@@ -877,23 +863,22 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
             Padding(
               padding: const EdgeInsets.only(bottom: 2),
               child: InkWell(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
                 onTap: _isSendingText
                     ? null
                     : () => _sendPromptText(pressEnterAfter: false),
                 child: Container(
-                  height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF2D3340),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.white.withOpacity(0.14)),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   alignment: Alignment.center,
                   child: const Text(
                     '上屏',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: NeoGlassColors.inkPrimary,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
@@ -905,18 +890,18 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
             Padding(
               padding: const EdgeInsets.only(bottom: 2),
               child: InkWell(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
                 onTap: _isSendingText
                     ? null
                     : () => _sendPromptText(pressEnterAfter: true),
                 child: Container(
-                  height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
                     color: _isSendingText
-                        ? const Color(0xFF1E40AF)
-                        : const Color(0xFF2563EB),
-                    borderRadius: BorderRadius.circular(8),
+                        ? NeoGlassColors.accentDeep
+                        : NeoGlassColors.accent,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   alignment: Alignment.center,
                   child: _isSendingText
@@ -969,14 +954,15 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
         onTap: () {},
         child: Material(
           key: _dockKey,
-          color: const Color(0xF2151820),
-          elevation: 10,
+          color: NeoGlassColors.wellTop,
+          elevation: 8,
+          shadowColor: Colors.black.withOpacity(0.10),
           child: Container(
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               border: Border(
                 top: BorderSide(
-                  color: Colors.white.withOpacity(0.14),
-                  width: 1,
+                  color: Color(0xFFE4E5E9),
+                  width: 0.5,
                 ),
               ),
             ),
