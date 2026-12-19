@@ -1,42 +1,46 @@
 import 'package:flutter/material.dart';
 
-/// NeoDesk "Light" design tokens and shared UI primitives.
+/// NeoDesk v9 "HyperOS Light" design tokens and shared UI primitives.
 ///
-/// Flat paper-white surfaces, 1px hairline borders, at most one faint shadow,
-/// and a single solid accent that matches the outline app icon. The class and
-/// widget names are kept from the earlier glass theme so call sites stay put.
+/// Light-grey canvas (#F5F5F7) + pure white large-radius cards (22px, zero
+/// border, zero shadow) + clean HyperOS blue (#3482FF). Class and widget names
+/// are kept stable so existing call sites automatically adopt the new palette.
 class NeoGlassColors {
   NeoGlassColors._();
 
-  static const Color accent = Color(0xFF5B74E8);
-  static const Color accentDeep = Color(0xFF4A61D1);
-  static const Color accentCyan = Color(0xFF7FB2F5);
-  static const Color accentSoft = Color(0xFFEEF1FD);
-  static const Color accentSoftBottom = Color(0xFFEEF1FD);
+  static const double radiusCard = 22.0;
+  static const double radiusSheet = 32.0;
+  static const double radiusControl = 16.0;
+
+  static const Color accent = Color(0xFF3482FF);
+  static const Color accentDeep = Color(0xFF226CE8);
+  static const Color accentCyan = Color(0xFF66A3FF);
+  static const Color accentSoft = Color(0xFFEAF2FF);
+  static const Color accentSoftBottom = Color(0xFFEAF2FF);
 
   static const LinearGradient accentGradient = LinearGradient(
     colors: [accentSoft, accentSoft],
   );
 
-  static const Color canvasTop = Color(0xFFF5F6FA);
-  static const Color canvasMid = Color(0xFFF5F6FA);
-  static const Color canvasBottom = Color(0xFFF5F6FA);
+  static const Color canvasTop = Color(0xFFF5F5F7);
+  static const Color canvasMid = Color(0xFFF5F5F7);
+  static const Color canvasBottom = Color(0xFFF5F5F7);
 
-  static const Color wellTop = Color(0xFFEEF0F5);
-  static const Color wellBottom = Color(0xFFEEF0F5);
+  static const Color wellTop = Color(0xFFF2F3F5);
+  static const Color wellBottom = Color(0xFFF2F3F5);
 
-  static const Color inkPrimary = Color(0xFF23293A);
-  static const Color inkSecondary = Color(0xFF5F6B80);
-  static const Color inkMuted = Color(0xFF7F8BA1);
+  static const Color inkPrimary = Color(0xFF000000);
+  static const Color inkSecondary = Color(0xFF666666);
+  static const Color inkMuted = Color(0xFF999999);
 
-  static const Color success = Color(0xFF2FB487);
-  static const Color successBg = Color(0x1F2FB487);
-  static const Color warning = Color(0xFFE0952F);
-  static const Color warningBg = Color(0x1FE0952F);
-  static const Color danger = Color(0xFFDD5B52);
-  static const Color dangerBg = Color(0xFFFDF0EF);
+  static const Color success = Color(0xFF22B573);
+  static const Color successBg = Color(0xFFE8F7EF);
+  static const Color warning = Color(0xFFD9822B);
+  static const Color warningBg = Color(0x1FD9822B);
+  static const Color danger = Color(0xFFF23C3C);
+  static const Color dangerBg = Color(0xFFFDECEC);
 
-  static const Color shadowTint = Color(0xFF1F2A44);
+  static const Color shadowTint = Color(0xFF000000);
 
   static const Color darkCanvasTop = Color(0xFF0F131C);
   static const Color darkCanvasBottom = Color(0xFF0F131C);
@@ -60,14 +64,14 @@ class NeoGlassColors {
   static Color sheetSurface(BuildContext context) =>
       _dark(context) ? _darkSurface : Colors.white;
 
-  static Color glassSurface(BuildContext context, {double opacity = 0.96}) =>
+  static Color glassSurface(BuildContext context, {double opacity = 1.0}) =>
       (_dark(context) ? _darkSurface : Colors.white).withOpacity(opacity);
 
   static Color glassBorder(BuildContext context, {double opacity = 0.95}) =>
-      _dark(context) ? Colors.white.withOpacity(0.07) : const Color(0xFFE4E7EE);
+      _dark(context) ? Colors.white.withOpacity(0.07) : const Color(0xFFE9EAEE);
 
   static Color glassHairline(BuildContext context) =>
-      _dark(context) ? Colors.white.withOpacity(0.06) : const Color(0xFFE9ECF2);
+      _dark(context) ? Colors.white.withOpacity(0.06) : const Color(0xFFEDEDEF);
 }
 
 /// Flat canvas behind every page.
@@ -87,7 +91,7 @@ class NeoGlassBackground extends StatelessWidget {
   }
 }
 
-/// White card with a hairline border and one faint shadow.
+/// Pure white card separated from the light-grey canvas without borders or shadows.
 class NeoGlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -102,7 +106,7 @@ class NeoGlassCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.margin,
-    this.borderRadius = 14,
+    this.borderRadius = NeoGlassColors.radiusCard,
     this.opacity = 1.0,
     this.tintColor,
     this.onTap,
@@ -129,16 +133,9 @@ class NeoGlassCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: base,
         borderRadius: radius,
-        border: Border.all(color: NeoGlassColors.glassBorder(context)),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: NeoGlassColors.shadowTint.withOpacity(0.035),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+        border: isDark
+            ? Border.all(color: NeoGlassColors.glassBorder(context))
+            : null,
       ),
       child: ClipRRect(borderRadius: radius, child: content),
     );
@@ -154,8 +151,8 @@ class NeoRecessedWell extends StatelessWidget {
   const NeoRecessedWell({
     Key? key,
     required this.child,
-    this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-    this.borderRadius = 12,
+    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    this.borderRadius = NeoGlassColors.radiusControl,
   }) : super(key: key);
 
   @override
@@ -253,28 +250,24 @@ class NeoGlassButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = NeoGlassColors._dark(context);
     final disabled = onPressed == null;
-    final radius = BorderRadius.circular(compact ? 9 : 11);
+    final radius = BorderRadius.circular(compact ? 12 : NeoGlassColors.radiusControl);
     final pad = compact
         ? const EdgeInsets.symmetric(horizontal: 14, vertical: 9)
-        : const EdgeInsets.symmetric(horizontal: 16, vertical: 12);
+        : const EdgeInsets.symmetric(horizontal: 18, vertical: 13);
 
     final Color bg;
     final Color fg;
-    final Color? border;
     if (danger) {
       bg = isDark
           ? NeoGlassColors.danger.withOpacity(0.16)
           : NeoGlassColors.dangerBg;
       fg = NeoGlassColors.danger;
-      border = null;
     } else if (primary) {
       bg = NeoGlassColors.accent;
       fg = Colors.white;
-      border = null;
     } else {
-      bg = isDark ? const Color(0xFF1F2532) : Colors.white;
+      bg = isDark ? const Color(0xFF1F2532) : NeoGlassColors.wellTop;
       fg = NeoGlassColors.primaryText(context);
-      border = NeoGlassColors.glassBorder(context);
     }
 
     return NeoPressScale(
@@ -283,10 +276,7 @@ class NeoGlassButton extends StatelessWidget {
         opacity: disabled ? 0.45 : 1.0,
         child: Material(
           color: bg,
-          shape: RoundedRectangleBorder(
-            borderRadius: radius,
-            side: border == null ? BorderSide.none : BorderSide(color: border),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: radius),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onPressed,
@@ -384,13 +374,10 @@ class NeoIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = NeoGlassColors._dark(context);
-    final radius = BorderRadius.circular(10);
+    final radius = BorderRadius.circular(12);
     final btn = Material(
       color: isDark ? const Color(0xFF1B2130) : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: NeoGlassColors.glassBorder(context)),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: radius),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,
@@ -468,28 +455,627 @@ class NeoAppIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(size * 0.225);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        border: Border.all(color: NeoGlassColors.glassBorder(context)),
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Image.asset(
-          'assets/icon.png',
+    return ClipRRect(
+      borderRadius: radius,
+      child: Image.asset(
+        'assets/icon.png',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Container(
           width: size,
           height: size,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Container(
-            color: NeoGlassColors.accentSoft,
-            child: Icon(
-              Icons.desktop_windows_rounded,
-              size: size * 0.56,
-              color: NeoGlassColors.accent,
+          color: NeoGlassColors.accentSoft,
+          child: Icon(
+            Icons.desktop_windows_rounded,
+            size: size * 0.56,
+            color: NeoGlassColors.accent,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// HyperOS-style floating bottom sheet (10px horizontal inset, 32px radius,
+/// optional header, and standard Cancel + Primary action bar).
+Future<T?> showNeoSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isDismissible = true,
+  bool enableDrag = true,
+}) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    isDismissible: isDismissible,
+    enableDrag: enableDrag,
+    backgroundColor: Colors.transparent,
+    barrierColor: Colors.black.withOpacity(0.32),
+    builder: builder,
+  );
+}
+
+class NeoSheet extends StatelessWidget {
+  final String? title;
+  final String? subtitle;
+  final Widget child;
+  final String? cancelLabel;
+  final VoidCallback? onCancel;
+  final String? primaryLabel;
+  final VoidCallback? onPrimary;
+  final bool primaryDanger;
+
+  const NeoSheet({
+    Key? key,
+    this.title,
+    this.subtitle,
+    required this.child,
+    this.cancelLabel,
+    this.onCancel,
+    this.primaryLabel,
+    this.onPrimary,
+    this.primaryDanger = false,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final bottomSafe = MediaQuery.of(context).padding.bottom;
+    final hasActions = cancelLabel != null || primaryLabel != null;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        10,
+        16,
+        10,
+        bottomInset + (bottomSafe > 14 ? bottomSafe : 14),
+      ),
+      child: Material(
+        color: NeoGlassColors.sheetSurface(context),
+        borderRadius: BorderRadius.circular(NeoGlassColors.radiusSheet),
+        clipBehavior: Clip.antiAlias,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (title != null)
+                Text(
+                  title!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    color: NeoGlassColors.primaryText(context),
+                  ),
+                ),
+              if (subtitle != null && subtitle!.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  subtitle!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: NeoGlassColors.mutedText(context),
+                  ),
+                ),
+              ],
+              if (title != null || (subtitle != null && subtitle!.isNotEmpty))
+                const SizedBox(height: 16),
+              child,
+              if (hasActions) ...[
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    if (cancelLabel != null)
+                      Expanded(
+                        child: _NeoSheetActionButton(
+                          label: cancelLabel!,
+                          background: NeoGlassColors._dark(context)
+                              ? const Color(0xFF1F2532)
+                              : NeoGlassColors.wellTop,
+                          foreground: NeoGlassColors.primaryText(context),
+                          onPressed:
+                              onCancel ?? () => Navigator.of(context).pop(),
+                        ),
+                      ),
+                    if (cancelLabel != null && primaryLabel != null)
+                      const SizedBox(width: 10),
+                    if (primaryLabel != null)
+                      Expanded(
+                        child: _NeoSheetActionButton(
+                          label: primaryLabel!,
+                          background: primaryDanger
+                              ? NeoGlassColors.danger
+                              : NeoGlassColors.accent,
+                          foreground: Colors.white,
+                          onPressed: onPrimary,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NeoSheetActionButton extends StatelessWidget {
+  final String label;
+  final Color background;
+  final Color foreground;
+  final VoidCallback? onPressed;
+
+  const _NeoSheetActionButton({
+    required this.label,
+    required this.background,
+    required this.foreground,
+    this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final disabled = onPressed == null;
+    return NeoPressScale(
+      enabled: !disabled,
+      child: Opacity(
+        opacity: disabled ? 0.45 : 1.0,
+        child: Material(
+          color: background,
+          borderRadius: BorderRadius.circular(NeoGlassColors.radiusControl),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: SizedBox(
+              height: 50,
+              child: Center(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: foreground,
+                  ),
+                ),
+              ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Hardware silhouette rendered purely with [CustomPaint] for v9 device cards.
+enum NeoDeviceArtKind { monitor, laptop, miniPc }
+
+class NeoDeviceArt extends StatelessWidget {
+  final NeoDeviceArtKind kind;
+  final bool offline;
+  final double width;
+
+  const NeoDeviceArt({
+    Key? key,
+    required this.kind,
+    this.offline = false,
+    this.width = 62,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final height = width * 0.78;
+    Widget art = CustomPaint(
+      size: Size(width, height),
+      painter: _NeoDeviceArtPainter(kind: kind, offline: offline),
+    );
+    if (offline) {
+      art = Opacity(opacity: 0.48, child: art);
+    }
+    return SizedBox(width: width, height: height, child: art);
+  }
+}
+
+class _NeoDeviceArtPainter extends CustomPainter {
+  final NeoDeviceArtKind kind;
+  final bool offline;
+
+  const _NeoDeviceArtPainter({required this.kind, required this.offline});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    switch (kind) {
+      case NeoDeviceArtKind.monitor:
+        _paintMonitor(canvas, size);
+        break;
+      case NeoDeviceArtKind.laptop:
+        _paintLaptop(canvas, size);
+        break;
+      case NeoDeviceArtKind.miniPc:
+        _paintMiniPc(canvas, size);
+        break;
+    }
+  }
+
+  void _paintMonitor(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final screenH = h * 0.72;
+    final bezel = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, 0, w, screenH),
+      Radius.circular(w * 0.08),
+    );
+    canvas.drawRRect(bezel, Paint()..color = const Color(0xFF18191C));
+
+    final inset = (w * 0.035).clamp(1.5, 4.0);
+    final innerRect = Rect.fromLTWH(
+      inset,
+      inset,
+      w - inset * 2,
+      screenH - inset * 2,
+    );
+    final inner = RRect.fromRectAndRadius(innerRect, Radius.circular(w * 0.05));
+    final screenPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: offline
+            ? const [Color(0xFFDADDE2), Color(0xFFC0C5CE)]
+            : const [Color(0xFF8EC5FC), Color(0xFF3482FF)],
+      ).createShader(innerRect);
+    canvas.drawRRect(inner, screenPaint);
+
+    // Subtle floating window silhouette inside monitor.
+    if (!offline) {
+      final winRect = Rect.fromLTWH(
+        innerRect.left + innerRect.width * 0.14,
+        innerRect.top + innerRect.height * 0.18,
+        innerRect.width * 0.56,
+        innerRect.height * 0.52,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(winRect, Radius.circular(w * 0.035)),
+        Paint()..color = Colors.white.withOpacity(0.88),
+      );
+      final barRect = Rect.fromLTWH(
+        innerRect.left,
+        innerRect.bottom - innerRect.height * 0.14,
+        innerRect.width,
+        innerRect.height * 0.14,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          barRect,
+          bottomLeft: Radius.circular(w * 0.05),
+          bottomRight: Radius.circular(w * 0.05),
+        ),
+        Paint()..color = Colors.white.withOpacity(0.75),
+      );
+    }
+
+    // Neck + base.
+    final neckW = w * 0.18;
+    final neckH = h * 0.16;
+    canvas.drawRect(
+      Rect.fromLTWH((w - neckW) / 2, screenH, neckW, neckH),
+      Paint()..color = const Color(0xFFCDD0D6),
+    );
+    final baseW = w * 0.46;
+    final baseH = (h * 0.08).clamp(2.5, 5.0);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH((w - baseW) / 2, screenH + neckH - 0.5, baseW, baseH),
+        Radius.circular(baseH / 2),
+      ),
+      Paint()..color = const Color(0xFFB8BCC3),
+    );
+  }
+
+  void _paintLaptop(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final lidW = w * 0.84;
+    final lidLeft = (w - lidW) / 2;
+    final lidH = h * 0.76;
+    final bezel = RRect.fromRectAndCorners(
+      Rect.fromLTWH(lidLeft, h * 0.06, lidW, lidH),
+      topLeft: Radius.circular(w * 0.08),
+      topRight: Radius.circular(w * 0.08),
+      bottomLeft: const Radius.circular(1.5),
+      bottomRight: const Radius.circular(1.5),
+    );
+    canvas.drawRRect(bezel, Paint()..color = const Color(0xFF18191C));
+
+    final inset = (w * 0.035).clamp(1.5, 4.0);
+    final innerRect = Rect.fromLTWH(
+      lidLeft + inset,
+      h * 0.06 + inset,
+      lidW - inset * 2,
+      lidH - inset * 2.2,
+    );
+    final screenPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: offline
+            ? const [Color(0xFFDADDE2), Color(0xFFC2C6CE)]
+            : const [Color(0xFFF6C698), Color(0xFFD9774B)],
+      ).createShader(innerRect);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(innerRect, Radius.circular(w * 0.04)),
+      screenPaint,
+    );
+
+    // Metallic deck base.
+    final baseH = (h * 0.11).clamp(3.5, 6.0);
+    final baseRect = Rect.fromLTWH(0, h * 0.06 + lidH, w, baseH);
+    canvas.drawRRect(
+      RRect.fromRectAndCorners(
+        baseRect,
+        topLeft: const Radius.circular(1.5),
+        topRight: const Radius.circular(1.5),
+        bottomLeft: Radius.circular(baseH),
+        bottomRight: Radius.circular(baseH),
+      ),
+      Paint()..color = const Color(0xFFCFD2D8),
+    );
+  }
+
+  void _paintMiniPc(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final boxW = w * 0.78;
+    final boxH = boxW * 0.62;
+    final left = (w - boxW) / 2;
+    final top = (h - boxH) / 2;
+    final bodyRect = Rect.fromLTWH(left, top, boxW, boxH);
+    final body = RRect.fromRectAndRadius(bodyRect, Radius.circular(w * 0.14));
+    final bodyPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFFAFAFC), Color(0xFFE3E5E8)],
+      ).createShader(bodyRect);
+    canvas.drawRRect(body, bodyPaint);
+    canvas.drawRRect(
+      body,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8
+        ..color = Colors.black.withOpacity(0.08),
+    );
+
+    // Status LED.
+    canvas.drawCircle(
+      Offset(left + boxW * 0.18, top + boxH * 0.72),
+      (w * 0.042).clamp(2.0, 3.5),
+      Paint()
+        ..color = offline ? const Color(0xFFB5B9C0) : NeoGlassColors.success,
+    );
+
+    // Vent slots on right.
+    final ventPaint = Paint()
+      ..color = const Color(0xFFCED1D6)
+      ..strokeWidth = (w * 0.024).clamp(1.2, 2.2)
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 4; i++) {
+      final x = left + boxW * (0.58 + i * 0.09);
+      canvas.drawLine(
+        Offset(x, top + boxH * 0.34),
+        Offset(x, top + boxH * 0.66),
+        ventPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _NeoDeviceArtPainter oldDelegate) =>
+      oldDelegate.kind != kind || oldDelegate.offline != offline;
+}
+
+/// HyperOS / Mi-Home style device grid card: name & status top-left, IP
+/// bottom-left, hardware silhouette top-right, circular action button bottom-right.
+class NeoDeviceCard extends StatelessWidget {
+  final String name;
+  final String statusLabel;
+  final Color statusColor;
+  final String footerText;
+  final NeoDeviceArtKind artKind;
+  final bool offline;
+  final bool showStatusDot;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final VoidCallback? onActionTap;
+  final IconData actionIcon;
+  final bool actionPrimary;
+
+  const NeoDeviceCard({
+    Key? key,
+    required this.name,
+    required this.statusLabel,
+    required this.statusColor,
+    required this.footerText,
+    required this.artKind,
+    this.offline = false,
+    this.showStatusDot = true,
+    this.onTap,
+    this.onLongPress,
+    this.onActionTap,
+    this.actionIcon = Icons.arrow_forward_rounded,
+    this.actionPrimary = true,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = NeoGlassColors._dark(context);
+    final radius = BorderRadius.circular(NeoGlassColors.radiusCard);
+    final bg = isDark ? NeoGlassColors._darkSurface : Colors.white;
+    final actionBg = actionPrimary
+        ? NeoGlassColors.accent
+        : (isDark ? const Color(0xFF1F2532) : NeoGlassColors.wellTop);
+    final actionFg =
+        actionPrimary ? Colors.white : NeoGlassColors.secondaryText(context);
+
+    return NeoPressScale(
+      enabled: onTap != null,
+      pressedScale: 0.98,
+      child: Material(
+        color: bg,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: SizedBox(
+            height: 132,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: NeoDeviceArt(
+                      kind: artKind,
+                      offline: offline,
+                      width: 60,
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    right: 66,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            height: 1.25,
+                            color: offline
+                                ? NeoGlassColors.secondaryText(context)
+                                : NeoGlassColors.primaryText(context),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (showStatusDot) ...[
+                              Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: statusColor,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                            ],
+                            Flexible(
+                              child: Text(
+                                statusLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: statusColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    bottom: 2,
+                    right: 46,
+                    child: Text(
+                      footerText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: NeoGlassColors.mutedText(context),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: NeoPressScale(
+                      enabled: onActionTap != null,
+                      pressedScale: 0.90,
+                      child: Material(
+                        color: actionBg,
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: onActionTap,
+                          child: SizedBox(
+                            width: 38,
+                            height: 38,
+                            child: Icon(actionIcon, size: 19, color: actionFg),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// HyperOS text tab label that scales up and turns bold when selected.
+class NeoTabText extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const NeoTabText({
+    Key? key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+        child: AnimatedDefaultTextStyle(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          style: TextStyle(
+            fontSize: selected ? 18 : 15,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected
+                ? NeoGlassColors.primaryText(context)
+                : NeoGlassColors.mutedText(context),
+          ),
+          child: Text(label),
         ),
       ),
     );

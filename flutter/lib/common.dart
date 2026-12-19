@@ -248,18 +248,18 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
 class MyTheme {
   MyTheme._();
 
-  static const Color grayBg = Color(0xFFF2F4FA);
-  static const Color accent = Color(0xFF6E87F2);
-  static const Color accent50 = Color(0x776E87F2);
-  static const Color accent80 = Color(0xAA6E87F2);
+  static const Color grayBg = Color(0xFFF5F5F7);
+  static const Color accent = Color(0xFF3482FF);
+  static const Color accent50 = Color(0x773482FF);
+  static const Color accent80 = Color(0xAA3482FF);
   static const Color canvasColor = Color(0xFF212121);
-  static const Color border = Color(0xFFDCE3F2);
-  static const Color idColor = Color(0xFF5770DF);
-  static const Color darkGray = Color(0xFF6E7B91);
-  static const Color cmIdColor = Color(0xFF4EC49E);
-  static const Color dark = Color(0xFF2E3A4F);
-  static const Color button = Color(0xFF6E87F2);
-  static const Color hoverBorder = Color(0xFF99A4B8);
+  static const Color border = Color(0xFFE9EAEE);
+  static const Color idColor = Color(0xFF3482FF);
+  static const Color darkGray = Color(0xFF666666);
+  static const Color cmIdColor = Color(0xFF22B573);
+  static const Color dark = Color(0xFF000000);
+  static const Color button = Color(0xFF3482FF);
+  static const Color hoverBorder = Color(0xFF999999);
 
   // ListTile
   static const ListTileThemeData listTileTheme = ListTileThemeData(
@@ -272,7 +272,16 @@ class MyTheme {
 
   static SwitchThemeData switchTheme() {
     return SwitchThemeData(
-        splashRadius: (isDesktop || isWebDesktop) ? 0 : kRadialReactionRadius);
+      splashRadius: (isDesktop || isWebDesktop) ? 0 : kRadialReactionRadius,
+      thumbColor: MaterialStateProperty.resolveWith((states) {
+        if (states.contains(MaterialState.selected)) return Colors.white;
+        return null;
+      }),
+      trackColor: MaterialStateProperty.resolveWith((states) {
+        if (states.contains(MaterialState.selected)) return MyTheme.accent;
+        return null;
+      }),
+    );
   }
 
   static RadioThemeData radioTheme() {
@@ -373,24 +382,20 @@ class MyTheme {
     // https://stackoverflow.com/questions/77537315/after-upgrading-to-flutter-3-16-the-app-bar-background-color-button-size-and
     useMaterial3: false,
     brightness: Brightness.light,
-    hoverColor: const Color(0xFFE6EFFB),
-    scaffoldBackgroundColor: const Color(0xFFF4F8FF),
-    dialogBackgroundColor: const Color(0xFFF9FBFF),
+    hoverColor: const Color(0xFFEAF2FF),
+    scaffoldBackgroundColor: const Color(0xFFF5F5F7),
+    dialogBackgroundColor: Colors.white,
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.transparent,
-      foregroundColor: Color(0xFF0F172A),
+      foregroundColor: Color(0xFF000000),
       elevation: 0,
       shadowColor: Colors.transparent,
     ),
     dialogTheme: DialogTheme(
-      elevation: 16,
-      backgroundColor: const Color(0xFFF9FBFF),
+      elevation: 0,
+      backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20.0),
-        side: const BorderSide(
-          width: 1,
-          color: Color(0xFFDCE7F7),
-        ),
+        borderRadius: BorderRadius.circular(28.0),
       ),
     ),
     scrollbarTheme: scrollbarTheme,
@@ -422,15 +427,14 @@ class MyTheme {
         labelLarge: TextStyle(fontSize: 16.0, color: MyTheme.accent)),
     cardColor: Colors.white,
     cardTheme: CardTheme(
-      color: Colors.white.withOpacity(0.78),
+      color: Colors.white,
       elevation: 0,
       margin: const EdgeInsets.symmetric(vertical: 6),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.white.withOpacity(0.92), width: 1),
+        borderRadius: BorderRadius.circular(22),
       ),
     ),
-    hintColor: const Color(0xFF94A3B8),
+    hintColor: const Color(0xFF999999),
     visualDensity: VisualDensity.adaptivePlatformDensity,
     tabBarTheme: const TabBarTheme(
       labelColor: Color(0xFF0F172A),
@@ -456,17 +460,17 @@ class MyTheme {
         foregroundColor: Colors.white,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12.0),
+          borderRadius: BorderRadius.circular(16.0),
         ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        backgroundColor: Colors.white.withOpacity(0.75),
-        foregroundColor: const Color(0xFF0F172A),
-        side: const BorderSide(color: Color(0xFFD5E1F0)),
+        backgroundColor: const Color(0xFFF2F3F5),
+        foregroundColor: const Color(0xFF000000),
+        side: BorderSide.none,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12.0),
+          borderRadius: BorderRadius.circular(16.0),
         ),
       ),
     ),
@@ -478,15 +482,11 @@ class MyTheme {
         style:
             MenuStyle(backgroundColor: MaterialStatePropertyAll(Colors.white))),
     colorScheme: const ColorScheme.light(
-        primary: accent, secondary: Color(0xFF38BDF8), background: grayBg),
-    popupMenuTheme: PopupMenuThemeData(
-        color: const Color(0xFFF9FBFF),
+        primary: accent, secondary: Color(0xFF66A3FF), background: grayBg),
+    popupMenuTheme: const PopupMenuThemeData(
+        color: Colors.white,
         shape: RoundedRectangleBorder(
-          side: BorderSide(
-              color: (isDesktop || isWebDesktop)
-                  ? const Color(0xFFDCE7F7)
-                  : Colors.transparent),
-          borderRadius: const BorderRadius.all(Radius.circular(14.0)),
+          borderRadius: BorderRadius.all(Radius.circular(18.0)),
         )),
   ).copyWith(
     extensions: <ThemeExtension<dynamic>>[
