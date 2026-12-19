@@ -698,7 +698,7 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
                       : GridView.builder(
                           gridDelegate:
                               const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 230,
+                            maxCrossAxisExtent: 280,
                             mainAxisExtent: 132,
                             mainAxisSpacing: 12,
                             crossAxisSpacing: 12,

@@ -911,6 +911,14 @@ class NeoDeviceCard extends StatelessWidget {
     this.actionPrimary = true,
   }) : super(key: key);
 
+  static String _formatCardName(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.length > 6 && trimmed.toLowerCase().endsWith('.local')) {
+      return trimmed.substring(0, trimmed.length - 6);
+    }
+    return trimmed;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = NeoGlassColors._dark(context);
@@ -955,17 +963,20 @@ class NeoDeviceCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            height: 1.25,
-                            color: offline
-                                ? NeoGlassColors.secondaryText(context)
-                                : NeoGlassColors.primaryText(context),
+                        Tooltip(
+                          message: name,
+                          child: Text(
+                            _formatCardName(name),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              height: 1.25,
+                              color: offline
+                                  ? NeoGlassColors.secondaryText(context)
+                                  : NeoGlassColors.primaryText(context),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 4),

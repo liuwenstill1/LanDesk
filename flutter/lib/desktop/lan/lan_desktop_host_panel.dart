@@ -702,14 +702,6 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     return Row(
       children: [
         NeoGlassButton(
-          label: '设置',
-          icon: Icons.tune_rounded,
-          primary: false,
-          compact: true,
-          onPressed: widget.onOpenSettings,
-        ),
-        const SizedBox(width: 8),
-        NeoGlassButton(
           label: '退出',
           icon: Icons.power_settings_new_rounded,
           primary: false,
