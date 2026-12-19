@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/neo_glass_theme.dart';
 import 'package:flutter_hbb/mobile/lan/lan_home_page.dart';
+import 'package:flutter_hbb/mobile/lan/lan_mobile_host_page.dart';
 import 'package:flutter_hbb/mobile/pages/settings_page.dart';
 import 'package:flutter_hbb/web/settings_page.dart';
 import '../../common.dart';
@@ -46,6 +47,9 @@ class HomePageState extends State<HomePage> {
   void initPages() {
     _pages.clear();
     _pages.add(LanHomePage(controller: _lanController));
+    if (isAndroid && !bind.isOutgoingOnly()) {
+      _pages.add(LanMobileHostPage());
+    }
     _pages.add(SettingsPage());
     if (_selectedIndex >= _pages.length) {
       _selectedIndex = 0;
