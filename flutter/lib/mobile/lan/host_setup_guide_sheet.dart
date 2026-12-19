@@ -3,169 +3,83 @@ import 'package:flutter/material.dart';
 import '../../common/neo_glass_theme.dart';
 
 Future<void> showHostSetupGuideSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: NeoGlassColors.sheetSurface(context),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => const _HostSetupGuidePage(),
     ),
-    builder: (ctx) => const _HostSetupGuideSheet(),
   );
 }
 
-class _HostSetupGuideSheet extends StatefulWidget {
-  const _HostSetupGuideSheet();
+class _HostSetupGuidePage extends StatefulWidget {
+  const _HostSetupGuidePage();
 
   @override
-  State<_HostSetupGuideSheet> createState() => _HostSetupGuideSheetState();
+  State<_HostSetupGuidePage> createState() => _HostSetupGuidePageState();
 }
 
-class _HostSetupGuideSheetState extends State<_HostSetupGuideSheet> {
+class _HostSetupGuidePageState extends State<_HostSetupGuidePage> {
   bool _isMac = false;
 
   @override
   Widget build(BuildContext context) {
     final ink = NeoGlassColors.primaryText(context);
-    final subtle = NeoGlassColors.secondaryText(context);
     final muted = NeoGlassColors.mutedText(context);
-    return DraggableScrollableSheet(
-      initialChildSize: 0.85,
-      minChildSize: 0.55,
-      maxChildSize: 0.95,
-      expand: false,
-      builder: (context, scrollController) {
-        // A single scroll view owns the sheet's controller; the platform
-        // switch swaps its content instead of using two TabBarView pages.
-        return ListView(
-          controller: scrollController,
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+    return NeoGlassBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          iconTheme: IconThemeData(color: ink),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
           children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: muted.withOpacity(0.35),
-                  borderRadius: BorderRadius.circular(999),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 0, 6, 4),
+              child: Text(
+                '连接指引',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  color: ink,
+                  letterSpacing: -0.4,
                 ),
               ),
             ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                const NeoAppIcon(size: 40),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '电脑端连接指引',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: ink,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '三步让手机在局域网内直连电脑',
-                        style: TextStyle(fontSize: 12.5, color: subtle),
-                      ),
-                    ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 0, 6, 16),
+              child: Text(
+                '三步让手机在局域网内直连电脑',
+                style: TextStyle(fontSize: 13, color: muted),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 0, 6, 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  NeoTabText(
+                    label: 'Windows',
+                    selected: !_isMac,
+                    onTap: () => setState(() => _isMac = false),
                   ),
-                ),
-                NeoIconButton(
-                  icon: Icons.close_rounded,
-                  tooltip: '关闭',
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
+                  const SizedBox(width: 22),
+                  NeoTabText(
+                    label: 'macOS',
+                    selected: _isMac,
+                    onTap: () => setState(() => _isMac = true),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
-            _PlatformSwitch(
-              isMac: _isMac,
-              onChanged: (v) => setState(() => _isMac = v),
-            ),
-            const SizedBox(height: 14),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
               child: _GuideSteps(key: ValueKey(_isMac), isMac: _isMac),
             ),
           ],
-        );
-      },
-    );
-  }
-}
-
-class _PlatformSwitch extends StatelessWidget {
-  final bool isMac;
-  final ValueChanged<bool> onChanged;
-
-  const _PlatformSwitch({required this.isMac, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    Widget pill(String label, IconData icon, bool active, bool value) {
-      final isDark = Theme.of(context).brightness == Brightness.dark;
-      final fg = active
-          ? NeoGlassColors.primaryText(context)
-          : NeoGlassColors.secondaryText(context);
-      return Expanded(
-        child: Semantics(
-          button: true,
-          selected: active,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onChanged(value),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: active
-                  ? BoxDecoration(
-                      borderRadius: BorderRadius.circular(9),
-                      color: isDark ? const Color(0xFF232A38) : Colors.white,
-                      border: Border.all(
-                        color: NeoGlassColors.glassBorder(context),
-                      ),
-                    )
-                  : null,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 16, color: fg),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                        color: fg,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ),
-      );
-    }
-
-    return NeoRecessedWell(
-      padding: const EdgeInsets.all(4),
-      borderRadius: 12,
-      child: Row(
-        children: [
-          pill('Windows 10 / 11', Icons.desktop_windows_rounded, !isMac, false),
-          pill('macOS', Icons.laptop_mac_rounded, isMac, true),
-        ],
       ),
     );
   }
@@ -279,17 +193,14 @@ class _StepCard extends StatelessWidget {
                 width: 26,
                 height: 26,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: NeoGlassColors.accentGradient,
-                  border: Border.all(
-                    color: NeoGlassColors.accent.withOpacity(0.30),
-                  ),
+                  color: NeoGlassColors.accentSoft,
                 ),
                 child: Text(
                   '$step',
                   style: const TextStyle(
-                    color: NeoGlassColors.accentDeep,
+                    color: NeoGlassColors.accent,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),

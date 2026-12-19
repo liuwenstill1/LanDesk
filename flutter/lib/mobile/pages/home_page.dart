@@ -69,22 +69,19 @@ class HomePageState extends State<HomePage> {
       child: NeoGlassBackground(
         child: Scaffold(
           backgroundColor: Colors.transparent,
-          extendBody: true,
           appBar: PreferredSize(
-            preferredSize: const Size.fromHeight(62),
+            preferredSize: const Size.fromHeight(60),
             child: Container(
-              decoration: BoxDecoration(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? NeoGlassColors.darkCanvasTop
-                    : NeoGlassColors.canvasTop,
-              ),
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? NeoGlassColors.darkCanvasTop
+                  : NeoGlassColors.canvasTop,
               child: SafeArea(
                 bottom: false,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.fromLTRB(22, 8, 16, 0),
                   child: Row(
                     children: [
-                      appTitle(),
+                      appTitle(currentPage),
                       const Spacer(),
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 180),
@@ -107,22 +104,16 @@ class HomePageState extends State<HomePage> {
             children: _pages,
           ),
           bottomNavigationBar: _pages.length >= 2
-              ? SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(40, 6, 40, 12),
-                    child: _NeoGlassBottomNav(
-                      key: navigationBarKey,
-                      pages: _pages,
-                      selectedIndex: _selectedIndex,
-                      onSelect: (index) {
-                        if (_selectedIndex != index) {
-                          HapticFeedback.selectionClick();
-                          setState(() => _selectedIndex = index);
-                        }
-                      },
-                    ),
-                  ),
+              ? _NeoGlassBottomNav(
+                  key: navigationBarKey,
+                  pages: _pages,
+                  selectedIndex: _selectedIndex,
+                  onSelect: (index) {
+                    if (_selectedIndex != index) {
+                      HapticFeedback.selectionClick();
+                      setState(() => _selectedIndex = index);
+                    }
+                  },
                 )
               : null,
         ),
@@ -130,22 +121,17 @@ class HomePageState extends State<HomePage> {
     );
   }
 
-  Widget appTitle() {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const NeoAppIcon(size: 34),
-        const SizedBox(width: 10),
-        Text(
-          'NeoDesk',
-          style: TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.w700,
-            color: NeoGlassColors.primaryText(context),
-            letterSpacing: -0.3,
-          ),
-        ),
-      ],
+  Widget appTitle(PageShape currentPage) {
+    final text = _selectedIndex == 0 ? '我的电脑' : currentPage.title;
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 28,
+        fontWeight: FontWeight.w700,
+        color: NeoGlassColors.primaryText(context),
+        letterSpacing: -0.4,
+        height: 1.1,
+      ),
     );
   }
 }
@@ -166,78 +152,64 @@ class _NeoGlassBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      height: 56,
-      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        color: NeoGlassColors.sheetSurface(context),
-        border: Border.all(color: NeoGlassColors.glassBorder(context)),
-        boxShadow: [
-          BoxShadow(
+        color: isDark
+            ? NeoGlassColors.sheetSurface(context)
+            : Colors.white.withOpacity(0.98),
+        border: Border(
+          top: BorderSide(
             color: isDark
-                ? Colors.black.withOpacity(0.30)
-                : NeoGlassColors.shadowTint.withOpacity(0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+                ? Colors.white.withOpacity(0.08)
+                : Colors.black.withOpacity(0.07),
+            width: 0.5,
           ),
-        ],
+        ),
       ),
-      child: Row(
-        children: List.generate(pages.length, (index) {
-          final page = pages[index];
-          final active = index == selectedIndex;
-          final activeFg = isDark
-              ? const Color(0xFFC9D3FF)
-              : NeoGlassColors.accentDeep;
-          return Expanded(
-            child: Semantics(
-              button: true,
-              selected: active,
-              label: page.title,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelect(index),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOutCubic,
-                  decoration: BoxDecoration(
-                    color: active
-                        ? (isDark
-                            ? NeoGlassColors.accent.withOpacity(0.20)
-                            : NeoGlassColors.accentSoft)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconTheme(
-                        data: IconThemeData(
-                          size: 19,
-                          color: active
-                              ? activeFg
-                              : NeoGlassColors.secondaryText(context),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 60,
+          child: Row(
+            children: List.generate(pages.length, (index) {
+              final page = pages[index];
+              final active = index == selectedIndex;
+              final fg = active
+                  ? NeoGlassColors.accent
+                  : NeoGlassColors.mutedText(context);
+              final label = index == 0 ? '设备' : page.title;
+              return Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: active,
+                  label: label,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onSelect(index),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconTheme(
+                          data: IconThemeData(size: 22, color: fg),
+                          child: page.icon,
                         ),
-                        child: page.icon,
-                      ),
-                      const SizedBox(width: 7),
-                      Text(
-                        page.title,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                          color: active
-                              ? activeFg
-                              : NeoGlassColors.secondaryText(context),
+                        const SizedBox(height: 3),
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight:
+                                active ? FontWeight.w600 : FontWeight.w500,
+                            color: fg,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-          );
-        }),
+              );
+            }),
+          ),
+        ),
       ),
     );
   }
