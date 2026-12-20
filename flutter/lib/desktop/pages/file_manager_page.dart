@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:extended_text/extended_text.dart';
+import 'package:flutter_hbb/common/neo_file_transfer_widgets.dart';
+import 'package:flutter_hbb/common/neo_glass_theme.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/desktop/widgets/dragable_divider.dart';
-import 'package:percent_indicator/percent_indicator.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -165,21 +165,29 @@ class _FileManagerPageState extends State<FileManagerPage>
     super.build(context);
     return Overlay(key: _overlayKeyState.key, initialEntries: [
       OverlayEntry(builder: (_) {
-        return willPopScope(Scaffold(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          body: Row(
-            children: [
-              if (!isWeb)
-                Flexible(
-                    flex: 3,
-                    child: dropArea(FileManagerView(
-                        model.localController, _ffi, _mouseFocusScope))),
-              Flexible(
-                  flex: 3,
-                  child: dropArea(FileManagerView(
-                      model.remoteController, _ffi, _mouseFocusScope))),
-              Flexible(flex: 2, child: statusList())
-            ],
+        return willPopScope(NeoGlassBackground(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body: Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: Row(
+                children: [
+                  if (!isWeb) ...[
+                    Flexible(
+                        flex: 3,
+                        child: dropArea(FileManagerView(
+                            model.localController, _ffi, _mouseFocusScope))),
+                    const SizedBox(width: 10),
+                  ],
+                  Flexible(
+                      flex: 3,
+                      child: dropArea(FileManagerView(
+                          model.remoteController, _ffi, _mouseFocusScope))),
+                  const SizedBox(width: 10),
+                  Flexible(flex: 2, child: statusList()),
+                ],
+              ),
+            ),
           ),
         ));
       })
@@ -187,236 +195,196 @@ class _FileManagerPageState extends State<FileManagerPage>
   }
 
   Widget dropArea(FileManagerView fileView) {
+    final isRemotePane = !fileView.controller.isLocal;
     return DropTarget(
-        onDragDone: (detail) =>
-            handleDragDone(detail, fileView.controller.isLocal),
-        onDragEntered: (enter) {
-          _dropMaskVisible.value = true;
-        },
-        onDragExited: (exit) {
-          _dropMaskVisible.value = false;
-        },
-        child: fileView);
-  }
-
-  Widget generateCard(Widget child) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.all(
-          Radius.circular(15.0),
-        ),
-      ),
-      child: child,
+      onDragDone: (detail) {
+        _dropMaskVisible.value = false;
+        handleDragDone(detail, fileView.controller.isLocal);
+      },
+      onDragEntered: (enter) {
+        if (isRemotePane) _dropMaskVisible.value = true;
+      },
+      onDragExited: (exit) {
+        if (isRemotePane) _dropMaskVisible.value = false;
+      },
+      child: Obx(() {
+        final highlight = isRemotePane && _dropMaskVisible.value;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: highlight
+                ? Border.all(color: NeoGlassColors.accent, width: 2)
+                : null,
+          ),
+          child: fileView,
+        );
+      }),
     );
   }
 
   /// transfer status list
   /// watch transfer status
   Widget statusList() {
-    Widget getIcon(JobProgress job) {
-      final color = Theme.of(context).tabBarTheme.labelColor;
-      switch (job.type) {
-        case JobType.deleteDir:
-        case JobType.deleteFile:
-          return Icon(Icons.delete_outline, color: color);
-        default:
-          return Transform.rotate(
-            angle: isWeb
-                ? job.isRemoteToLocal
-                    ? pi / 2
-                    : pi / 2 * 3
-                : job.isRemoteToLocal
-                    ? pi
-                    : 0,
-            child: Icon(Icons.arrow_forward_ios, color: color),
-          );
-      }
-    }
+    return Obx(() {
+      final jobs = jobController.jobTable;
+      final summary = NeoTransferSummary.fromJobs(jobs);
+      final hasFinished = summary.doneCount > 0 || summary.errorCount > 0;
+      final ink = NeoGlassColors.primaryText(context);
+      final muted = NeoGlassColors.mutedText(context);
 
-    statusListView(List<JobProgress> jobs) => ListView.builder(
-          controller: ScrollController(),
-          itemBuilder: (BuildContext context, int index) {
-            final item = jobs[index];
-            final status = item.getStatus();
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 5),
-              child: generateCard(
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        getIcon(item)
-                            .marginSymmetric(horizontal: 10, vertical: 12),
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Tooltip(
-                                waitDuration: Duration(milliseconds: 500),
-                                message: item.jobName,
-                                child: ExtendedText(
-                                  item.jobName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  overflowWidget: TextOverflowWidget(
-                                      child: Text("..."),
-                                      position: TextOverflowPosition.start),
-                                ),
-                              ),
-                              Tooltip(
-                                waitDuration: Duration(milliseconds: 500),
-                                message: status,
-                                child: Text(status,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: MyTheme.darkGray,
-                                    )).marginOnly(top: 6),
-                              ),
-                              Offstage(
-                                offstage: item.type != JobType.transfer ||
-                                    item.state != JobState.inProgress,
-                                child: LinearPercentIndicator(
-                                  animateFromLastPercent: true,
-                                  center: SizedBox.expand(
-                                    child: ShaderMask(
-                                      blendMode: BlendMode.srcATop,
-                                      shaderCallback: (bounds) =>
-                                          LinearGradient(
-                                        colors: [
-                                          Colors.white,
-                                          Colors.transparent,
-                                        ],
-                                        stops: [item.percent, item.percent],
-                                      ).createShader(bounds),
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text.rich(
-                                          TextSpan(
-                                            text: item.percentText,
-                                            children: [
-                                              if (item.recvJobRes)
-                                                TextSpan(
-                                                  text:
-                                                      ' ${readableFileSize(item.speed)}/s',
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w300,
-                                                    color: MyTheme.darkGray,
-                                                  ),
-                                                ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  barRadius: Radius.circular(15),
-                                  percent: item.percent,
-                                  progressColor: MyTheme.accent,
-                                  backgroundColor: Theme.of(context).hoverColor,
-                                  lineHeight: kDesktopFileTransferRowHeight,
-                                ).paddingSymmetric(vertical: 8),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Offstage(
-                              offstage: item.state != JobState.paused,
-                              child: MenuButton(
-                                tooltip: translate("Resume"),
-                                onPressed: () {
-                                  jobController.resumeJob(item.id);
-                                },
-                                child: SvgPicture.asset(
-                                  "assets/refresh.svg",
-                                  colorFilter: svgColor(Colors.white),
-                                ),
-                                color: MyTheme.accent,
-                                hoverColor: MyTheme.accent80,
-                              ),
-                            ),
-                            MenuButton(
-                              tooltip: translate("Delete"),
-                              child: SvgPicture.asset(
-                                "assets/close.svg",
-                                colorFilter: svgColor(Colors.white),
-                              ),
-                              onPressed: () {
-                                jobController.jobTable.removeAt(index);
-                                jobController.cancelJob(item.id);
-                              },
-                              color: MyTheme.accent,
-                              hoverColor: MyTheme.accent80,
-                            ),
-                          ],
-                        ).marginAll(12),
-                      ],
-                    ),
-                  ],
+      return NeoGlassCard(
+        borderRadius: 18,
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Text(
+                  '传输队列',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: ink,
+                  ),
                 ),
-              ),
-            );
-          },
-          itemCount: jobController.jobTable.length,
-        );
-
-    return PreferredSize(
-      preferredSize: const Size(200, double.infinity),
-      child: Container(
-          margin: const EdgeInsets.only(top: 16.0, bottom: 16.0, right: 16.0),
-          padding: const EdgeInsets.all(8.0),
-          child: Obx(
-            () => jobController.jobTable.isEmpty
-                ? generateCard(
-                    Center(
+                if (summary.hasJobs) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: summary.isTransferring
+                          ? NeoGlassColors.accentSoft
+                          : NeoGlassColors.wellTop,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      summary.isTransferring
+                          ? '${summary.activeCount} 进行中'
+                          : '${summary.totalCount}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: summary.isTransferring
+                            ? NeoGlassColors.accent
+                            : NeoGlassColors.secondaryText(context),
+                      ),
+                    ),
+                  ),
+                ],
+                const Spacer(),
+                if (hasFinished)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () {
+                      jobs.removeWhere((j) =>
+                          j.state == JobState.done ||
+                          j.state == JobState.error);
+                    },
+                    child: const Text(
+                      '清空已完成',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: jobs.isEmpty
+                  ? Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          SvgPicture.asset(
-                            "assets/transfer.svg",
-                            colorFilter: svgColor(
-                                Theme.of(context).tabBarTheme.labelColor),
-                            height: 40,
-                          ).paddingOnly(bottom: 10),
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: NeoGlassColors.wellTop,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(
+                              Icons.swap_vert_rounded,
+                              size: 24,
+                              color: muted,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
                           Text(
-                            translate("No transfers in progress"),
-                            textAlign: TextAlign.center,
-                            textScaler: TextScaler.linear(1.20),
+                            '暂无传输任务',
                             style: TextStyle(
-                                color:
-                                    Theme.of(context).tabBarTheme.labelColor),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: ink,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '选中文件点发送/下载，或直接拖入远程面板',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 12, color: muted),
                           ),
                         ],
                       ),
+                    )
+                  : ListView.separated(
+                      itemCount: jobs.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (BuildContext context, int index) {
+                        final reversedIdx = jobs.length - 1 - index;
+                        final item = jobs[reversedIdx];
+                        return NeoTransferJobCard(
+                          job: item,
+                          onResume: item.state == JobState.paused
+                              ? () => jobController.resumeJob(item.id)
+                              : null,
+                          onCancelOrRemove: () {
+                            final active = item.state == JobState.inProgress ||
+                                item.state == JobState.none;
+                            jobs.removeAt(reversedIdx);
+                            if (active) {
+                              jobController.cancelJob(item.id);
+                            }
+                          },
+                        );
+                      },
                     ),
-                  )
-                : statusListView(jobController.jobTable),
-          )),
-    );
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   void handleDragDone(DropDoneDetails details, bool isLocal) {
     if (isLocal) {
-      // ignore local
+      // Only handle dropping local OS files onto the Remote pane to upload.
       return;
     }
-    final items = SelectedItems(isLocal: false);
+    final remoteData = model.remoteController.directoryData();
+    if (!NeoFileTransferHelper.canWriteToTarget(remoteData)) {
+      showToast('请先进入远程具体磁盘或文件夹再拖入文件');
+      return;
+    }
+    final items = SelectedItems(isLocal: true);
     for (var file in details.files) {
+      final isDir = FileSystemEntity.isDirectorySync(file.path);
       final f = File(file.path);
       items.add(Entry()
+        ..entryType = isDir ? 1 : 4
         ..path = file.path
         ..name = file.name
-        ..size = FileSystemEntity.isDirectorySync(f.path) ? 0 : f.lengthSync());
+        ..size = isDir ? 0 : (f.existsSync() ? f.lengthSync() : 0));
     }
-    final otherSideData = model.localController.directoryData();
-    model.remoteController.sendFiles(items, otherSideData);
+    if (items.items.isNotEmpty) {
+      model.localController.sendFiles(items, remoteData);
+    }
   }
 }
 
@@ -479,13 +447,14 @@ class _FileManagerViewState extends State<FileManagerView> {
   @override
   Widget build(BuildContext context) {
     _handleColumnPorportions();
-    return Container(
-      margin: const EdgeInsets.all(16.0),
-      padding: const EdgeInsets.all(8.0),
+    return NeoGlassCard(
+      borderRadius: 18,
+      padding: const EdgeInsets.all(14.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           headTools(),
+          const SizedBox(height: 6),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -552,46 +521,70 @@ class _FileManagerViewState extends State<FileManagerView> {
     var uploadButtonTapPosition = RelativeRect.fill;
     RxBool isUploadFolder =
         (bind.mainGetLocalOption(key: 'upload-folder-button') == 'Y').obs;
+    final wellColor = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF1E2432)
+        : NeoGlassColors.wellTop;
     return Container(
       child: Column(
         children: [
           // symbols
-          PreferredSize(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Container(
-                          width: 50,
-                          height: 50,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.all(Radius.circular(8)),
-                            color: MyTheme.accent,
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    color: NeoGlassColors.accent,
+                  ),
+                  padding: const EdgeInsets.all(6.0),
+                  child: FutureBuilder<String>(
+                    future: bind.sessionGetPlatform(
+                        sessionId: _ffi.sessionId, isRemote: !isLocal),
+                    builder: (context, snapshot) {
+                      if (snapshot.hasData && snapshot.data!.isNotEmpty) {
+                        return getPlatformImage('${snapshot.data}');
+                      } else {
+                        return const Padding(
+                          padding: EdgeInsets.all(3),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
                           ),
-                          padding: EdgeInsets.all(8.0),
-                          child: FutureBuilder<String>(
-                              future: bind.sessionGetPlatform(
-                                  sessionId: _ffi.sessionId,
-                                  isRemote: !isLocal),
-                              builder: (context, snapshot) {
-                                if (snapshot.hasData &&
-                                    snapshot.data!.isNotEmpty) {
-                                  return getPlatformImage('${snapshot.data}');
-                                } else {
-                                  return CircularProgressIndicator(
-                                    color: Theme.of(context)
-                                        .tabBarTheme
-                                        .labelColor,
-                                  );
-                                }
-                              })),
-                      Text(isLocal
-                              ? translate("Local Computer")
-                              : translate("Remote Computer"))
-                          .marginOnly(left: 8.0)
+                        );
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isLocal ? '本机电脑' : '远程设备',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: NeoGlassColors.primaryText(context),
+                        ),
+                      ),
+                      Obx(() => Text(
+                            '${controller.directory.value.entries.length} 项',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: NeoGlassColors.mutedText(context),
+                            ),
+                          )),
                     ],
                   ),
-                  preferredSize: Size(double.infinity, 70))
-              .paddingOnly(bottom: 15),
+                ),
+              ],
+            ),
+          ),
           // buttons
           Row(
             children: [
@@ -610,7 +603,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                             svgColor(Theme.of(context).tabBarTheme.labelColor),
                       ),
                     ),
-                    color: Theme.of(context).cardColor,
+                    color: wellColor,
                     hoverColor: Theme.of(context).hoverColor,
                     onPressed: () {
                       selectedItems.clear();
@@ -627,7 +620,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                             svgColor(Theme.of(context).tabBarTheme.labelColor),
                       ),
                     ),
-                    color: Theme.of(context).cardColor,
+                    color: wellColor,
                     hoverColor: Theme.of(context).hoverColor,
                     onPressed: () {
                       selectedItems.clear();
@@ -638,12 +631,12 @@ class _FileManagerViewState extends State<FileManagerView> {
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3.0),
+                  padding: const EdgeInsets.symmetric(horizontal: 4.0),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(8.0),
+                      color: wellColor,
+                      borderRadius: const BorderRadius.all(
+                        Radius.circular(10.0),
                       ),
                     ),
                     child: Padding(
@@ -694,7 +687,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                         colorFilter:
                             svgColor(Theme.of(context).tabBarTheme.labelColor),
                       ),
-                      color: Theme.of(context).cardColor,
+                      color: wellColor,
                       hoverColor: Theme.of(context).hoverColor,
                     );
                   case LocationStatus.pathLocation:
@@ -720,7 +713,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                         colorFilter:
                             svgColor(Theme.of(context).tabBarTheme.labelColor),
                       ),
-                      color: Theme.of(context).cardColor,
+                      color: wellColor,
                       hoverColor: Theme.of(context).hoverColor,
                     );
                 }
@@ -738,7 +731,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                   colorFilter:
                       svgColor(Theme.of(context).tabBarTheme.labelColor),
                 ),
-                color: Theme.of(context).cardColor,
+                color: wellColor,
                 hoverColor: Theme.of(context).hoverColor,
               ),
             ],
@@ -764,7 +757,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                         colorFilter:
                             svgColor(Theme.of(context).tabBarTheme.labelColor),
                       ),
-                      color: Theme.of(context).cardColor,
+                      color: wellColor,
                       hoverColor: Theme.of(context).hoverColor,
                     ),
                     MenuButton(
@@ -850,7 +843,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                         colorFilter:
                             svgColor(Theme.of(context).tabBarTheme.labelColor),
                       ),
-                      color: Theme.of(context).cardColor,
+                      color: wellColor,
                       hoverColor: Theme.of(context).hoverColor,
                     ),
                     Obx(() => MenuButton(
@@ -867,7 +860,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                             colorFilter: svgColor(
                                 Theme.of(context).tabBarTheme.labelColor),
                           ),
-                          color: Theme.of(context).cardColor,
+                          color: wellColor,
                           hoverColor: Theme.of(context).hoverColor,
                         )),
                     menu(isLocal: isLocal),
@@ -934,77 +927,23 @@ class _FileManagerViewState extends State<FileManagerView> {
                         ),
                       ).marginOnly(left: 8),
                     )).marginOnly(left: 16),
-              Obx(() => ElevatedButton.icon(
-                    style: ButtonStyle(
-                      padding: MaterialStateProperty.all<EdgeInsetsGeometry>(
-                          isLocal
-                              ? EdgeInsets.only(left: 10)
-                              : EdgeInsets.only(right: 10)),
-                      backgroundColor: MaterialStateProperty.all(
-                        selectedItems.items.isEmpty
-                            ? MyTheme.accent80
-                            : MyTheme.accent,
-                      ),
-                    ),
-                    onPressed: SelectedItems.valid(selectedItems.items)
-                        ? () {
-                            final otherSideData =
-                                controller.getOtherSideDirectoryData();
-                            controller.sendFiles(selectedItems, otherSideData);
-                            selectedItems.clear();
-                          }
-                        : null,
-                    icon: isLocal
-                        ? Text(
-                            translate('Send'),
-                            textAlign: TextAlign.right,
-                            style: TextStyle(
-                              color: selectedItems.items.isEmpty
-                                  ? Theme.of(context).brightness ==
-                                          Brightness.light
-                                      ? MyTheme.grayBg
-                                      : MyTheme.darkGray
-                                  : Colors.white,
-                            ),
-                          )
-                        : isWeb
-                            ? Offstage()
-                            : RotatedBox(
-                                quarterTurns: 2,
-                                child: SvgPicture.asset(
-                                  "assets/arrow.svg",
-                                  colorFilter: svgColor(
-                                      selectedItems.items.isEmpty
-                                          ? Theme.of(context).brightness ==
-                                                  Brightness.light
-                                              ? MyTheme.grayBg
-                                              : MyTheme.darkGray
-                                          : Colors.white),
-                                  alignment: Alignment.bottomRight,
-                                ),
-                              ),
-                    label: isLocal
-                        ? SvgPicture.asset(
-                            "assets/arrow.svg",
-                            colorFilter: svgColor(selectedItems.items.isEmpty
-                                ? Theme.of(context).brightness ==
-                                        Brightness.light
-                                    ? MyTheme.grayBg
-                                    : MyTheme.darkGray
-                                : Colors.white),
-                          )
-                        : Text(
-                            translate(isWeb ? 'Download' : 'Receive'),
-                            style: TextStyle(
-                              color: selectedItems.items.isEmpty
-                                  ? Theme.of(context).brightness ==
-                                          Brightness.light
-                                      ? MyTheme.grayBg
-                                      : MyTheme.darkGray
-                                  : Colors.white,
-                            ),
-                          ),
-                  )),
+              Obx(() {
+                final valid = SelectedItems.valid(selectedItems.items);
+                final count = selectedItems.items.length;
+                final label = isLocal
+                    ? '发送到远程${count > 0 ? ' ($count)' : ''}'
+                    : (isWeb
+                        ? '下载${count > 0 ? ' ($count)' : ''}'
+                        : '下载到本机${count > 0 ? ' ($count)' : ''}');
+                return NeoGlassButton(
+                  label: label,
+                  icon: isLocal
+                      ? Icons.upload_rounded
+                      : Icons.download_rounded,
+                  compact: true,
+                  onPressed: valid ? _sendCurrentSelection : null,
+                );
+              }),
             ],
           ).marginOnly(top: 8.0)
         ],
@@ -1071,7 +1010,9 @@ class _FileManagerViewState extends State<FileManagerView> {
           "assets/dots.svg",
           colorFilter: svgColor(Theme.of(context).tabBarTheme.labelColor),
         ),
-        color: Theme.of(context).cardColor,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF1E2432)
+            : NeoGlassColors.wellTop,
         hoverColor: Theme.of(context).hoverColor,
       ),
     );
@@ -1129,42 +1070,111 @@ class _FileManagerViewState extends State<FileManagerView> {
       },
       child: Obx(() {
         final entries = controller.directory.value.entries;
-        final filteredEntries = _searchText.isNotEmpty
-            ? entries.where((element) {
-                return element.name.contains(_searchText.value);
-              }).toList(growable: false)
-            : entries;
+        final filteredEntries =
+            NeoFileTransferHelper.filterEntries(entries, _searchText.value);
         // Keep rows lazy so large directories only build visible list items.
         final rows = filteredEntries.map((entry) {
           final sizeStr =
               entry.isFile ? readableFileSize(entry.size.toDouble()) : "";
           final lastModifiedStr = entry.isDrive
               ? " "
-              : "${entry.lastModified().toString().replaceAll(".000", "")}   ";
+              : NeoFileTransferHelper.formatModifiedTime(entry.modifiedTime);
           var secondaryPosition = RelativeRect.fromLTRB(0, 0, 0, 0);
           onTap() {
             _keyboardNode.requestFocus();
             final items = selectedItems;
             // handle double click
             if (_checkDoubleClick(entry)) {
-              controller.openDirectory(entry.path);
-              items.clear();
+              if (entry.isDirectory || entry.isDrive) {
+                controller.openDirectory(entry.path);
+                items.clear();
+              } else {
+                items
+                  ..clear()
+                  ..add(entry);
+                _sendCurrentSelection();
+              }
               return;
             }
             _onSelectedChanged(items, filteredEntries, entry, isLocal);
           }
 
           onSecondaryTap() {
-            final items = [
+            if (!entry.isDrive && !selectedItems.items.contains(entry)) {
+              selectedItems
+                ..clear()
+                ..add(entry);
+              setState(() {});
+            }
+            final items = <mod_menu.PopupMenuEntry>[
+              if (!entry.isDrive)
+                mod_menu.PopupMenuItem(
+                  height: CustomPopupMenuTheme.height,
+                  onTap: _sendCurrentSelection,
+                  child: Row(
+                    children: [
+                      Icon(
+                        isLocal
+                            ? Icons.upload_rounded
+                            : Icons.download_rounded,
+                        size: 16,
+                        color: NeoGlassColors.accent,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(isLocal ? '发送到远程' : '下载到本机'),
+                    ],
+                  ),
+                ),
               if (!entry.isDrive &&
                   versionCmp(_ffi.ffiModel.pi.version, "1.3.0") >= 0)
                 mod_menu.PopupMenuItem(
-                  child: Text(translate("Rename")),
                   height: CustomPopupMenuTheme.height,
                   onTap: () {
                     controller.renameAction(entry, isLocal);
                   },
-                )
+                  child: Row(
+                    children: [
+                      const Icon(Icons.drive_file_rename_outline_rounded,
+                          size: 16),
+                      const SizedBox(width: 8),
+                      Text(translate("Rename")),
+                    ],
+                  ),
+                ),
+              if (!entry.isDrive)
+                mod_menu.PopupMenuItem(
+                  height: CustomPopupMenuTheme.height,
+                  onTap: () async {
+                    final batch = SelectedItems(isLocal: isLocal);
+                    for (final e in selectedItems.items) {
+                      batch.add(e);
+                    }
+                    await controller.removeAction(batch);
+                    selectedItems.clear();
+                  },
+                  child: Row(
+                    children: [
+                      const Icon(Icons.delete_outline_rounded,
+                          size: 16, color: NeoGlassColors.danger),
+                      const SizedBox(width: 8),
+                      Text(
+                        translate("Delete"),
+                        style: const TextStyle(color: NeoGlassColors.danger),
+                      ),
+                    ],
+                  ),
+                ),
+              mod_menu.PopupMenuItem(
+                height: CustomPopupMenuTheme.height,
+                onTap: () => controller.refresh(),
+                child: Row(
+                  children: [
+                    const Icon(Icons.refresh_rounded, size: 16),
+                    const SizedBox(width: 8),
+                    Text(translate("Refresh File")),
+                  ],
+                ),
+              ),
             ];
             if (items.isNotEmpty) {
               rightClickEntry.value = entry;
@@ -1191,132 +1201,122 @@ class _FileManagerViewState extends State<FileManagerView> {
           }
 
           return Padding(
-            padding: EdgeInsets.symmetric(vertical: 1),
-            child: Obx(() => Container(
-                decoration: BoxDecoration(
-                  color: selectedItems.items.contains(entry)
-                      ? MyTheme.button
-                      : Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.all(
-                    Radius.circular(5.0),
+            padding: const EdgeInsets.symmetric(vertical: 1),
+            child: Obx(() {
+              final isSelected = selectedItems.items.contains(entry);
+              final isDark = Theme.of(context).brightness == Brightness.dark;
+              final rowBg = isSelected
+                  ? (isDark
+                      ? NeoGlassColors.accent.withOpacity(0.24)
+                      : NeoGlassColors.accentSoft)
+                  : Colors.transparent;
+              final primaryInk = NeoGlassColors.primaryText(context);
+              final secondaryInk = NeoGlassColors.secondaryText(context);
+
+              return Container(
+                  decoration: BoxDecoration(
+                    color: rowBg,
+                    borderRadius: BorderRadius.circular(8.0),
+                    border: rightClickEntry.value == entry
+                        ? Border.all(
+                            color: NeoGlassColors.accent,
+                            width: 1.0,
+                          )
+                        : null,
                   ),
-                  border: rightClickEntry.value == entry
-                      ? Border.all(
-                          color: MyTheme.button,
-                          width: 1.0,
-                        )
-                      : null,
-                ),
-                key: ValueKey(entry.name),
-                height: kDesktopFileTransferRowHeight,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        child: Row(
-                          children: [
-                            GestureDetector(
-                              child: Obx(
-                                () => Container(
-                                    width: _nameColWidth.value,
-                                    child: Tooltip(
-                                      waitDuration: Duration(milliseconds: 500),
-                                      message: entry.name,
-                                      child: Row(children: [
-                                        entry.isDrive
-                                            ? Image(
-                                                    image: iconHardDrive,
-                                                    fit: BoxFit.scaleDown,
-                                                    color: Theme.of(context)
-                                                        .iconTheme
-                                                        .color
-                                                        ?.withOpacity(0.7))
-                                                .paddingAll(4)
-                                            : SvgPicture.asset(
-                                                entry.isFile
-                                                    ? "assets/file.svg"
-                                                    : "assets/folder.svg",
-                                                colorFilter: svgColor(
-                                                    Theme.of(context)
-                                                        .tabBarTheme
-                                                        .labelColor),
-                                              ),
-                                        Expanded(
-                                            child: Text(entry.name.nonBreaking,
-                                                style: TextStyle(
-                                                    color: selectedItems.items
-                                                            .contains(entry)
-                                                        ? Colors.white
-                                                        : null),
-                                                overflow:
-                                                    TextOverflow.ellipsis))
-                                      ]),
-                                    )),
-                              ),
-                              onTap: onTap,
-                              onSecondaryTap: onSecondaryTap,
-                              onSecondaryTapDown: onSecondaryTapDown,
-                            ),
-                            SizedBox(
-                              width: 2.0,
-                            ),
-                            GestureDetector(
-                              child: Obx(
-                                () => SizedBox(
-                                  width: _modifiedColWidth.value,
-                                  child: Tooltip(
-                                      waitDuration: Duration(milliseconds: 500),
-                                      message: lastModifiedStr,
-                                      child: Text(
-                                        lastModifiedStr,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: selectedItems.items
-                                                  .contains(entry)
-                                              ? Colors.white70
-                                              : MyTheme.darkGray,
-                                        ),
+                  key: ValueKey(entry.name),
+                  height: kDesktopFileTransferRowHeight,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(8.0),
+                          child: Row(
+                            children: [
+                              GestureDetector(
+                                child: Obx(
+                                  () => Container(
+                                      width: _nameColWidth.value,
+                                      padding: const EdgeInsets.only(left: 4),
+                                      child: Tooltip(
+                                        waitDuration:
+                                            const Duration(milliseconds: 500),
+                                        message: entry.name,
+                                        child: Row(children: [
+                                          NeoFileIconBadge(
+                                              entry: entry, size: 22),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                              child: Text(
+                                                  entry.name.nonBreaking,
+                                                  style: TextStyle(
+                                                      fontSize: 13,
+                                                      fontWeight: isSelected
+                                                          ? FontWeight.w600
+                                                          : FontWeight.w400,
+                                                      color: isSelected
+                                                          ? NeoGlassColors
+                                                              .accentDeep
+                                                          : primaryInk),
+                                                  overflow:
+                                                      TextOverflow.ellipsis))
+                                        ]),
                                       )),
                                 ),
+                                onTap: onTap,
+                                onSecondaryTap: onSecondaryTap,
+                                onSecondaryTapDown: onSecondaryTapDown,
                               ),
-                              onTap: onTap,
-                              onSecondaryTap: onSecondaryTap,
-                              onSecondaryTapDown: onSecondaryTapDown,
-                            ),
-                            // Divider from header.
-                            SizedBox(
-                              width: 2.0,
-                            ),
-                            Expanded(
-                              // width: 100,
-                              child: GestureDetector(
-                                child: Tooltip(
-                                  waitDuration: Duration(milliseconds: 500),
-                                  message: sizeStr,
-                                  child: Text(
-                                    sizeStr,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        fontSize: 10,
-                                        color:
-                                            selectedItems.items.contains(entry)
-                                                ? Colors.white70
-                                                : MyTheme.darkGray),
+                              const SizedBox(width: 2.0),
+                              GestureDetector(
+                                child: Obx(
+                                  () => SizedBox(
+                                    width: _modifiedColWidth.value,
+                                    child: Tooltip(
+                                        waitDuration:
+                                            const Duration(milliseconds: 500),
+                                        message: lastModifiedStr,
+                                        child: Text(
+                                          lastModifiedStr,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: secondaryInk,
+                                          ),
+                                        )),
                                   ),
                                 ),
                                 onTap: onTap,
                                 onSecondaryTap: onSecondaryTap,
                                 onSecondaryTapDown: onSecondaryTapDown,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 2.0),
+                              Expanded(
+                                child: GestureDetector(
+                                  child: Tooltip(
+                                    waitDuration:
+                                        const Duration(milliseconds: 500),
+                                    message: sizeStr,
+                                    child: Text(
+                                      sizeStr,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          fontSize: 12, color: secondaryInk),
+                                    ),
+                                  ),
+                                  onTap: onTap,
+                                  onSecondaryTap: onSecondaryTap,
+                                  onSecondaryTapDown: onSecondaryTapDown,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ))),
+                    ],
+                  ));
+            }),
           );
         });
 
@@ -1429,12 +1429,25 @@ class _FileManagerViewState extends State<FileManagerView> {
   }
 
   List<Entry> _filteredEntries() {
-    final entries = controller.directory.value.entries;
-    return _searchText.isNotEmpty
-        ? entries.where((element) {
-            return element.name.contains(_searchText.value);
-          }).toList(growable: false)
-        : entries;
+    return NeoFileTransferHelper.filterEntries(
+      controller.directory.value.entries,
+      _searchText.value,
+    );
+  }
+
+  void _sendCurrentSelection() {
+    if (!SelectedItems.valid(selectedItems.items)) return;
+    final otherSideData = controller.getOtherSideDirectoryData();
+    if (!NeoFileTransferHelper.canWriteToTarget(otherSideData)) {
+      showToast(isLocal ? '请先在远程面板进入具体磁盘或文件夹' : '请先在本机面板进入具体磁盘或文件夹');
+      return;
+    }
+    final batch = SelectedItems(isLocal: isLocal);
+    for (final e in selectedItems.items) {
+      batch.add(e);
+    }
+    controller.sendFiles(batch, otherSideData);
+    selectedItems.clear();
   }
 
   int _pageDelta(bool down) {

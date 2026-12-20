@@ -472,6 +472,11 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
           ? Icons.power_settings_new_rounded
           : Icons.arrow_forward_rounded,
       actionPrimary: !isOffline,
+      secondaryActionIcon: isOffline ? null : Icons.folder_open_rounded,
+      secondaryActionTooltip: '文件传输',
+      onSecondaryActionTap: isOffline
+          ? null
+          : () => _connectHost(host, isFileTransfer: true),
       onTap: () => _connectHost(host),
       onActionTap: () async {
         if (canWake) {

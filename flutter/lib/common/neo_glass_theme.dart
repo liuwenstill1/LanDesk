@@ -894,6 +894,9 @@ class NeoDeviceCard extends StatelessWidget {
   final VoidCallback? onActionTap;
   final IconData actionIcon;
   final bool actionPrimary;
+  final VoidCallback? onSecondaryActionTap;
+  final IconData? secondaryActionIcon;
+  final String? secondaryActionTooltip;
 
   const NeoDeviceCard({
     Key? key,
@@ -909,6 +912,9 @@ class NeoDeviceCard extends StatelessWidget {
     this.onActionTap,
     this.actionIcon = Icons.arrow_forward_rounded,
     this.actionPrimary = true,
+    this.onSecondaryActionTap,
+    this.secondaryActionIcon,
+    this.secondaryActionTooltip,
   }) : super(key: key);
 
   static String _formatCardName(String raw) {
@@ -1014,7 +1020,10 @@ class NeoDeviceCard extends StatelessWidget {
                   Positioned(
                     left: 0,
                     bottom: 2,
-                    right: 46,
+                    right: (onSecondaryActionTap != null &&
+                            secondaryActionIcon != null)
+                        ? 86
+                        : 46,
                     child: Text(
                       footerText,
                       maxLines: 1,
@@ -1025,6 +1034,38 @@ class NeoDeviceCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (onSecondaryActionTap != null &&
+                      secondaryActionIcon != null)
+                    Positioned(
+                      right: 46,
+                      bottom: 2,
+                      child: Tooltip(
+                        message: secondaryActionTooltip ?? '',
+                        child: NeoPressScale(
+                          enabled: true,
+                          pressedScale: 0.90,
+                          child: Material(
+                            color: isDark
+                                ? const Color(0xFF1F2532)
+                                : NeoGlassColors.wellTop,
+                            shape: const CircleBorder(),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: onSecondaryActionTap,
+                              child: SizedBox(
+                                width: 34,
+                                height: 34,
+                                child: Icon(
+                                  secondaryActionIcon,
+                                  size: 17,
+                                  color: NeoGlassColors.secondaryText(context),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   Positioned(
                     right: 0,
                     bottom: 0,
