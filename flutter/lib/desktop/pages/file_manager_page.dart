@@ -195,20 +195,22 @@ class _FileManagerPageState extends State<FileManagerPage>
   }
 
   Widget dropArea(FileManagerView fileView) {
-    final isRemotePane = !fileView.controller.isLocal;
+    if (fileView.controller.isLocal) {
+      return fileView;
+    }
     return DropTarget(
       onDragDone: (detail) {
         _dropMaskVisible.value = false;
-        handleDragDone(detail, fileView.controller.isLocal);
+        handleDragDone(detail, false);
       },
       onDragEntered: (enter) {
-        if (isRemotePane) _dropMaskVisible.value = true;
+        _dropMaskVisible.value = true;
       },
       onDragExited: (exit) {
-        if (isRemotePane) _dropMaskVisible.value = false;
+        _dropMaskVisible.value = false;
       },
       child: Obx(() {
-        final highlight = isRemotePane && _dropMaskVisible.value;
+        final highlight = _dropMaskVisible.value;
         return AnimatedContainer(
           duration: const Duration(milliseconds: 140),
           decoration: BoxDecoration(
