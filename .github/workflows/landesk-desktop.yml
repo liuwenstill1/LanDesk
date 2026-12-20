@@ -266,12 +266,63 @@ jobs:
         run: |
           ./build.py --flutter --hwcodec --unix-file-copy-paste
 
-      - name: Ad-hoc sign and create DMG
+      - name: Sign app and create DMG
+        shell: bash
+        env:
+          MACOS_SIGN_P12_B64: ${{ secrets.MACOS_SIGN_P12_B64 }}
+          MACOS_SIGN_P12_PASSWORD: ${{ secrets.MACOS_SIGN_P12_PASSWORD }}
         run: |
+          set -euo pipefail
           APP_PATH="./flutter/build/macos/Build/Products/Release/RustDesk.app"
           STAMP="$(date +%Y%m%d)-$(git rev-parse --short HEAD)"
           DMG_NAME="NeoDesk-${{ env.VERSION }}-${STAMP}-macos-intel.dmg"
-          codesign --force --deep --sign - "$APP_PATH"
+          if [[ -n "${MACOS_SIGN_P12_B64}" && -n "${MACOS_SIGN_P12_PASSWORD}" ]]; then
+            SIGN_TMP="$(mktemp -d "${RUNNER_TEMP:-/tmp}/neodesk-sign.XXXXXX")"
+            ORIG_KCS=()
+            while IFS= read -r line; do
+              kc="${line#"${line%%[![:space:]]*}"}"
+              kc="${kc%\"}"
+              kc="${kc#\"}"
+              [[ -n "$kc" ]] && ORIG_KCS+=("$kc")
+            done < <(security list-keychains -d user)
+            KC="$SIGN_TMP/neodesk-sign.keychain-db"
+            KC_PASS="$(openssl rand -hex 16)"
+            cleanup_sign() {
+              if (( ${#ORIG_KCS[@]} > 0 )); then
+                security list-keychains -d user -s "${ORIG_KCS[@]}" >/dev/null 2>&1 || true
+              fi
+              security delete-keychain "$KC" >/dev/null 2>&1 || true
+              rm -rf "$SIGN_TMP"
+            }
+            trap cleanup_sign EXIT
+
+            printf '%s' "$MACOS_SIGN_P12_B64" | base64 --decode > "$SIGN_TMP/cert.p12"
+            security create-keychain -p "$KC_PASS" "$KC"
+            security set-keychain-settings -lut 21600 "$KC"
+            security unlock-keychain -p "$KC_PASS" "$KC"
+            security import "$SIGN_TMP/cert.p12" -k "$KC" -P "$MACOS_SIGN_P12_PASSWORD" -T /usr/bin/codesign
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PASS" "$KC" >/dev/null
+            security list-keychains -d user -s "$KC" ${ORIG_KCS[@]+"${ORIG_KCS[@]}"}
+
+            CERT_SHA1_UPPER="$(security find-identity -p codesigning "$KC" | awk '/1\)/ {print $2; exit}')"
+            CERT_SHA1_LOWER="$(printf '%s' "$CERT_SHA1_UPPER" | tr '[:upper:]' '[:lower:]')"
+            if [[ -z "$CERT_SHA1_UPPER" ]]; then
+              echo "Failed to find code signing identity in temporary keychain" >&2
+              exit 1
+            fi
+            echo "Signing with persistent certificate SHA-1: $CERT_SHA1_UPPER"
+
+            codesign --force --deep --timestamp=none --sign "$CERT_SHA1_UPPER" --keychain "$KC" "$APP_PATH"
+            codesign --force --timestamp=none --sign "$CERT_SHA1_UPPER" --keychain "$KC" \
+              --requirements "=designated => identifier \"com.carriez.rustdesk\" and certificate leaf = H\"$CERT_SHA1_LOWER\"" \
+              "$APP_PATH"
+            codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+            codesign -dv --requirements - "$APP_PATH" 2>&1 | tee "$SIGN_TMP/sign-info.txt"
+            grep -q "certificate leaf = H\"$CERT_SHA1_LOWER\"" "$SIGN_TMP/sign-info.txt"
+          else
+            echo "MACOS_SIGN_P12_B64 not configured; falling back to ad-hoc signing"
+            codesign --force --deep --sign - "$APP_PATH"
+          fi
           CREATE_DMG="$(command -v create-dmg)"
           CREATE_DMG="$(readlink -f "$CREATE_DMG")"
           sed -i '' -e 's/MAXIMUM_UNMOUNTING_ATTEMPTS=3/MAXIMUM_UNMOUNTING_ATTEMPTS=7/' "$CREATE_DMG"
