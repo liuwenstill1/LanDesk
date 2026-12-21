@@ -38,6 +38,16 @@ class LanHostNetworkHelper {
     r'^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$',
   );
 
+  static const int maxDeviceDisplayNameLength = 48;
+
+  static String sanitizeDeviceDisplayName(String raw) {
+    final cleaned = raw.replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '').trim();
+    if (cleaned.isEmpty) return '';
+    final runes = cleaned.runes;
+    if (runes.length <= maxDeviceDisplayNameLength) return cleaned;
+    return String.fromCharCodes(runes.take(maxDeviceDisplayNameLength));
+  }
+
   static int parseDirectPort(String raw) {
     final parsed = int.tryParse(raw.trim());
     if (parsed == null || parsed <= 0 || parsed > 65535) {
@@ -194,6 +204,7 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
   bool _lanWhitelistEnabled = true;
   int _directPort = kLanDefaultDirectPort;
   String _hostname = '';
+  String _customName = '';
   Timer? _refreshTimer;
 
   @override
@@ -223,6 +234,11 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     }
   }
 
+  String get _defaultDisplayName => NeoDeviceCard.formatDisplayName(_hostname);
+
+  String get _effectiveDisplayName =>
+      _customName.isNotEmpty ? _customName : _defaultDisplayName;
+
   Future<void> _syncOptions() async {
     final directEnabled = mainGetBoolOptionSync(kOptionDirectServer);
     final lanDiscovery = mainGetBoolOptionSync(kOptionEnableLanDiscovery);
@@ -232,18 +248,23 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     final port = LanHostNetworkHelper.parseDirectPort(
       bind.mainGetOptionSync(key: kOptionDirectAccessPort),
     );
+    final customName = LanHostNetworkHelper.sanitizeDeviceDisplayName(
+      bind.mainGetOptionSync(key: kOptionDeviceDisplayName),
+    );
 
     if (!mounted) return;
     final changed = directEnabled != _directEnabled ||
         lanDiscovery != _lanDiscoveryEnabled ||
         lanWhitelist != _lanWhitelistEnabled ||
-        port != _directPort;
+        port != _directPort ||
+        customName != _customName;
     if (changed) {
       setState(() {
         _directEnabled = directEnabled;
         _lanDiscoveryEnabled = lanDiscovery;
         _lanWhitelistEnabled = lanWhitelist;
         _directPort = port;
+        _customName = customName;
       });
       widget.onLayoutChanged?.call();
     }
@@ -296,6 +317,165 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     setState(() {
       _lanWhitelistEnabled = value;
     });
+  }
+
+  Future<void> _saveCustomName(String raw) async {
+    final clean = LanHostNetworkHelper.sanitizeDeviceDisplayName(raw);
+    await bind.mainSetOption(key: kOptionDeviceDisplayName, value: clean);
+    if (!mounted) return;
+    setState(() {
+      _customName = clean;
+    });
+    showToast(
+      clean.isEmpty ? '已恢复默认主机名（$_defaultDisplayName）' : '已将本机重命名为「$clean」',
+    );
+  }
+
+  Future<void> _showRenameHostDialog() async {
+    final ctrl = TextEditingController(text: _customName);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        final ink = NeoGlassColors.primaryText(ctx);
+        final subtle = NeoGlassColors.secondaryText(ctx);
+        final muted = NeoGlassColors.mutedText(ctx);
+        return AlertDialog(
+          backgroundColor: NeoGlassColors.sheetSurface(ctx),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          titlePadding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
+          contentPadding: const EdgeInsets.fromLTRB(22, 4, 22, 16),
+          actionsPadding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+          title: Text(
+            '重命名本机',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: ink,
+            ),
+          ),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '局域网内的手机和其他电脑在扫描或连接本机时，将同步显示此名称。留空可恢复默认主机名（$_defaultDisplayName）。',
+                  style: TextStyle(fontSize: 12.5, color: subtle, height: 1.45),
+                ),
+                const SizedBox(height: 14),
+                NeoRecessedWell(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                  borderRadius: 12,
+                  child: TextField(
+                    controller: ctrl,
+                    autofocus: true,
+                    maxLength: LanHostNetworkHelper.maxDeviceDisplayNameLength,
+                    buildCounter: (
+                      _, {
+                      required int currentLength,
+                      required bool isFocused,
+                      required int? maxLength,
+                    }) =>
+                        null,
+                    style: TextStyle(fontSize: 13.5, color: ink),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: InputBorder.none,
+                      hintText: '例如：书房主机、公司电脑',
+                      hintStyle: TextStyle(fontSize: 13, color: muted),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 9),
+                    ),
+                    onSubmitted: (v) => Navigator.of(ctx).pop(v),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            if (_customName.isNotEmpty)
+              NeoGlassButton(
+                label: '恢复默认',
+                primary: false,
+                compact: true,
+                onPressed: () => Navigator.of(ctx).pop(''),
+              ),
+            NeoGlassButton(
+              label: '取消',
+              primary: false,
+              compact: true,
+              onPressed: () => Navigator.of(ctx).pop(),
+            ),
+            NeoGlassButton(
+              label: '保存',
+              primary: true,
+              compact: true,
+              onPressed: () => Navigator.of(ctx).pop(ctrl.text),
+            ),
+          ],
+        );
+      },
+    );
+    ctrl.dispose();
+    if (result != null) {
+      await _saveCustomName(result);
+    }
+  }
+
+  Widget _buildRenameableHostNameChip(
+    BuildContext context, {
+    bool compact = false,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final subtle = NeoGlassColors.secondaryText(context);
+    final bg = isDark ? const Color(0xFF1F2532) : NeoGlassColors.wellTop;
+    return Tooltip(
+      message: '点击重命名本机（局域网设备将同步显示）',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: Material(
+          color: bg,
+          borderRadius: BorderRadius.circular(compact ? 7 : 8),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: _showRenameHostDialog,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 6.5 : 8,
+                vertical: compact ? 2 : 3,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: compact ? 140 : 200),
+                    child: Text(
+                      _effectiveDisplayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: compact ? 11.5 : 12,
+                        fontWeight: FontWeight.w600,
+                        color: subtle,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.edit_outlined,
+                    size: compact ? 11.5 : 12.5,
+                    color: NeoGlassColors.accent,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -484,10 +664,20 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                '端口 $_directPort · ${NeoDeviceCard.formatDisplayName(_hostname)}',
-                style: TextStyle(fontSize: 12, color: muted),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  _buildRenameableHostNameChip(context),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      '· 端口 $_directPort',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: muted),
+                    ),
+                  ),
+                ],
               ),
               if (_addresses.length > 1) ...[
                 const SizedBox(height: 10),
@@ -704,12 +894,9 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     final statusColor = widget.svcStopped
         ? NeoGlassColors.danger
         : (isReady ? NeoGlassColors.success : NeoGlassColors.warning);
-    final hostLabel = NeoDeviceCard.formatDisplayName(_hostname);
-    final statusSubtitle = widget.svcStopped
-        ? '被控服务已停止 · 点击右侧启动'
-        : (isReady
-            ? '$hostLabel · 端口 $_directPort · 免密即点即连'
-            : '$hostLabel · 局域网直连已关闭');
+    final statusTail = widget.svcStopped
+        ? '· 被控服务已停止 · 点击右侧启动'
+        : (isReady ? '· 端口 $_directPort · 免密即点即连' : '· 局域网直连已关闭');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -797,12 +984,14 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 4),
                   Row(
                     children: [
+                      _buildRenameableHostNameChip(context, compact: true),
+                      const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          statusSubtitle,
+                          statusTail,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 11.5, color: muted),

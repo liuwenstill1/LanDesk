@@ -963,11 +963,41 @@ pub fn username() -> String {
     return DEVICE_NAME.lock().unwrap().clone();
 }
 
+pub const MAX_DEVICE_DISPLAY_NAME_LEN: usize = 48;
+
+pub fn sanitize_device_display_name(raw: &str) -> String {
+    let cleaned: String = raw.chars().filter(|c| !c.is_control()).collect();
+    cleaned
+        .trim()
+        .chars()
+        .take(MAX_DEVICE_DISPLAY_NAME_LEN)
+        .collect()
+}
+
+pub fn custom_device_display_name() -> Option<String> {
+    let name = sanitize_device_display_name(&Config::get_option(keys::OPTION_DEVICE_DISPLAY_NAME));
+    if name.is_empty() {
+        None
+    } else {
+        Some(name)
+    }
+}
+
 // Exactly the implementation of "whoami::hostname()".
 // This wrapper is to suppress warnings.
 #[inline(always)]
 #[cfg(not(target_os = "ios"))]
 pub fn whoami_hostname() -> String {
+    if let Some(name) = custom_device_display_name() {
+        return name;
+    }
+    #[cfg(target_os = "android")]
+    {
+        let device_name = sanitize_device_display_name(&DEVICE_NAME.lock().unwrap());
+        if !device_name.is_empty() {
+            return device_name;
+        }
+    }
     let mut hostname = whoami::fallible::hostname().unwrap_or_else(|_| "localhost".to_string());
     hostname.make_ascii_lowercase();
     hostname
@@ -975,6 +1005,9 @@ pub fn whoami_hostname() -> String {
 
 #[inline]
 pub fn hostname() -> String {
+    if let Some(name) = custom_device_display_name() {
+        return name;
+    }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         #[allow(unused_mut)]
@@ -3677,5 +3710,20 @@ mod tests {
         // `decode_id_pk` is the same blob minus the fingerprint, so the field is invisible to
         // non-WebRTC handshakes.
         assert_eq!(decode_id_pk(&signed, &pk).unwrap(), (id, their_pk));
+    }
+
+    #[test]
+    fn test_sanitize_device_display_name() {
+        assert_eq!(sanitize_device_display_name("   "), "");
+        assert_eq!(sanitize_device_display_name("  书房 Win11 \n\t "), "书房 Win11");
+        assert_eq!(
+            sanitize_device_display_name("MacBook\x00Pro\x1f"),
+            "MacBookPro"
+        );
+        let long = "a".repeat(64);
+        assert_eq!(
+            sanitize_device_display_name(&long).chars().count(),
+            MAX_DEVICE_DISPLAY_NAME_LEN
+        );
     }
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/neo_glass_theme.dart';
+import 'package:flutter_hbb/desktop/lan/lan_desktop_host_panel.dart';
 import 'package:flutter_hbb/mobile/lan/lan_host.dart';
 import 'package:flutter_hbb/mobile/lan/lan_scanner_service.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
@@ -290,8 +291,240 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
         ..sort(compareLanHosts);
     });
     await _store.save(_hosts);
+    if (host.alias.trim().isNotEmpty) {
+      try {
+        await bind.mainSetPeerAlias(
+          id: host.directTarget,
+          alias: host.alias.trim(),
+        );
+      } catch (_) {}
+    }
     if (!mounted) return;
     await connect(context, host.directTarget, isFileTransfer: isFileTransfer);
+  }
+
+  Future<void> _renameHost(LanHost host, String rawAlias) async {
+    final clean = LanHostNetworkHelper.sanitizeDeviceDisplayName(rawAlias);
+    final updated = _hosts
+        .map((h) => h.key == host.key ? h.copyWith(alias: clean) : h)
+        .toList()
+      ..sort(compareLanHosts);
+    setState(() => _hosts = updated);
+    await _store.save(updated);
+    try {
+      await bind.mainSetPeerAlias(id: host.directTarget, alias: clean);
+    } catch (_) {}
+    showToast(clean.isEmpty ? '已恢复显示对方设备名' : '已备注为「$clean」');
+  }
+
+  Future<void> _togglePinHost(LanHost host) async {
+    final nextPinned = !host.pinned;
+    final updated = _hosts
+        .map((h) => h.key == host.key ? h.copyWith(pinned: nextPinned) : h)
+        .toList()
+      ..sort(compareLanHosts);
+    setState(() => _hosts = updated);
+    await _store.save(updated);
+    showToast(nextPinned ? '已置顶「${host.displayName}」' : '已取消置顶');
+  }
+
+  Future<void> _removeHost(LanHost host) async {
+    final updated = _hosts.where((h) => h.key != host.key).toList();
+    setState(() => _hosts = updated);
+    await _store.save(updated);
+    showToast('已移除「${host.displayName}」');
+  }
+
+  Future<void> _showRenameRemoteHostDialog(LanHost host) async {
+    final ctrl = TextEditingController(text: host.alias);
+    final rawHostname = host.hostname.trim();
+    final defaultLabel =
+        rawHostname.isNotEmpty && rawHostname.toLowerCase() != 'unknown'
+            ? NeoDeviceCard.formatDisplayName(rawHostname)
+            : host.directTarget;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        final ink = NeoGlassColors.primaryText(ctx);
+        final subtle = NeoGlassColors.secondaryText(ctx);
+        final muted = NeoGlassColors.mutedText(ctx);
+        return AlertDialog(
+          backgroundColor: NeoGlassColors.sheetSurface(ctx),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          titlePadding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
+          contentPadding: const EdgeInsets.fromLTRB(22, 4, 22, 16),
+          actionsPadding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+          title: Text(
+            '重命名设备备注',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: ink,
+            ),
+          ),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '为 ${host.directTarget} 设置本地备注名，留空将自动显示对方本机名（$defaultLabel）。',
+                  style: TextStyle(fontSize: 12.5, color: subtle, height: 1.45),
+                ),
+                const SizedBox(height: 14),
+                NeoRecessedWell(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                  borderRadius: 12,
+                  child: TextField(
+                    controller: ctrl,
+                    autofocus: true,
+                    maxLength: LanHostNetworkHelper.maxDeviceDisplayNameLength,
+                    buildCounter: (
+                      _, {
+                      required int currentLength,
+                      required bool isFocused,
+                      required int? maxLength,
+                    }) =>
+                        null,
+                    style: TextStyle(fontSize: 13.5, color: ink),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: InputBorder.none,
+                      hintText: defaultLabel,
+                      hintStyle: TextStyle(fontSize: 13, color: muted),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 9),
+                    ),
+                    onSubmitted: (v) => Navigator.of(ctx).pop(v),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            if (host.alias.trim().isNotEmpty)
+              NeoGlassButton(
+                label: '恢复默认',
+                primary: false,
+                compact: true,
+                onPressed: () => Navigator.of(ctx).pop(''),
+              ),
+            NeoGlassButton(
+              label: '取消',
+              primary: false,
+              compact: true,
+              onPressed: () => Navigator.of(ctx).pop(),
+            ),
+            NeoGlassButton(
+              label: '保存',
+              primary: true,
+              compact: true,
+              onPressed: () => Navigator.of(ctx).pop(ctrl.text),
+            ),
+          ],
+        );
+      },
+    );
+    ctrl.dispose();
+    if (result != null) {
+      await _renameHost(host, result);
+    }
+  }
+
+  Future<void> _showHostContextMenu(
+    LanHost host,
+    Offset globalPosition,
+  ) async {
+    final overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (overlay == null) return;
+    final isOffline = host.status == LanHostStatus.offline;
+    final canWake = isOffline && host.mac.isNotEmpty;
+    final ink = NeoGlassColors.primaryText(context);
+
+    PopupMenuItem<String> item(
+      String value,
+      IconData icon,
+      String label, {
+      bool danger = false,
+    }) {
+      final fg = danger ? NeoGlassColors.danger : ink;
+      return PopupMenuItem<String>(
+        value: value,
+        height: 36,
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: fg),
+            const SizedBox(width: 9),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: fg,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final selected = await showMenu<String>(
+      context: context,
+      color: NeoGlassColors.sheetSurface(context),
+      elevation: 6,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      position: RelativeRect.fromRect(
+        Rect.fromLTWH(globalPosition.dx, globalPosition.dy, 1, 1),
+        Offset.zero & overlay.size,
+      ),
+      items: <PopupMenuEntry<String>>[
+        item(
+          canWake ? 'wol' : 'connect',
+          canWake
+              ? Icons.power_settings_new_rounded
+              : Icons.arrow_forward_rounded,
+          canWake ? '局域网唤醒' : '连接桌面',
+        ),
+        if (!isOffline)
+          item('file', Icons.folder_open_rounded, '文件传输'),
+        const PopupMenuDivider(height: 6),
+        item('rename', Icons.edit_outlined, '重命名备注'),
+        item(
+          'pin',
+          host.pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+          host.pinned ? '取消置顶' : '置顶设备',
+        ),
+        const PopupMenuDivider(height: 6),
+        item('remove', Icons.delete_outline_rounded, '移除设备', danger: true),
+      ],
+    );
+
+    if (!mounted || selected == null) return;
+    switch (selected) {
+      case 'wol':
+        final ok = await _scanner.sendWakeOnLan(host.mac);
+        showToast(ok ? '已发送局域网唤醒包' : '发送唤醒包失败');
+        break;
+      case 'connect':
+        await _connectHost(host);
+        break;
+      case 'file':
+        await _connectHost(host, isFileTransfer: true);
+        break;
+      case 'rename':
+        await _showRenameRemoteHostDialog(host);
+        break;
+      case 'pin':
+        await _togglePinHost(host);
+        break;
+      case 'remove':
+        await _removeHost(host);
+        break;
+    }
   }
 
   Future<void> _pruneOffline() async {
@@ -509,9 +742,10 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
     final isOffline = host.status == LanHostStatus.offline;
     final isReady = host.status == LanHostStatus.directReady;
     final canWake = isOffline && host.mac.isNotEmpty;
-    final statusLabel = isReady
+    final baseStatus = isReady
         ? (host.latencyMs != null ? '在线 ${host.latencyMs} ms' : '在线')
         : (host.status == LanHostStatus.needsDirectAccess ? '需开直连' : '离线');
+    final statusLabel = host.pinned ? '置顶 · $baseStatus' : baseStatus;
     final statusColor = isReady
         ? NeoGlassColors.success
         : (host.status == LanHostStatus.needsDirectAccess
@@ -540,6 +774,11 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
           ? null
           : () => _connectHost(host, isFileTransfer: true),
       onTap: () => _connectHost(host),
+      onLongPress: () => _showRenameRemoteHostDialog(host),
+      onSecondaryTapDown: (details) =>
+          _showHostContextMenu(host, details.globalPosition),
+      onRenameTap: () => _showRenameRemoteHostDialog(host),
+      renameTooltip: '重命名备注',
       onActionTap: () async {
         if (canWake) {
           final ok = await _scanner.sendWakeOnLan(host.mac);

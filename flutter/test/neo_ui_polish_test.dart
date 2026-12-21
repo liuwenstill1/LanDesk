@@ -1,5 +1,7 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common/neo_glass_theme.dart';
+import 'package:flutter_hbb/desktop/lan/lan_desktop_host_panel.dart';
 import 'package:flutter_hbb/mobile/lan/lan_host.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -128,6 +130,97 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_forward_rounded));
       await tester.pumpAndSettle();
       expect(primaryTapped, isTrue);
+    });
+
+    test('LanHostNetworkHelper.sanitizeDeviceDisplayName cleans and truncates',
+        () {
+      expect(LanHostNetworkHelper.sanitizeDeviceDisplayName('   '), '');
+      expect(
+        LanHostNetworkHelper.sanitizeDeviceDisplayName('  书房 Win11\n\t '),
+        '书房 Win11',
+      );
+      expect(
+        LanHostNetworkHelper.sanitizeDeviceDisplayName('Mac\x00Book\x1F'),
+        'MacBook',
+      );
+      final long = 'x' * 64;
+      expect(
+        LanHostNetworkHelper.sanitizeDeviceDisplayName(long).length,
+        LanHostNetworkHelper.maxDeviceDisplayNameLength,
+      );
+    });
+
+    test('mergeDiscoveredHost reflects renamed controlled host and alias clear',
+        () {
+      const initial = LanHost(
+        key: 'id:1001',
+        ip: '192.168.31.17',
+        rustdeskId: '1001',
+        hostname: 'LAPTOP-27RKR2V1',
+        platform: 'Windows',
+      );
+      const renamedDiscovery = LanHost(
+        key: 'id:1001',
+        ip: '192.168.31.17',
+        rustdeskId: '1001',
+        hostname: '书房主机',
+        platform: 'Windows',
+        discoveredOnline: true,
+      );
+
+      final merged = mergeDiscoveredHost([initial], renamedDiscovery);
+      expect(merged.single.displayName, '书房主机');
+
+      final withLocalAlias = merged.single.copyWith(alias: '本地备注');
+      expect(withLocalAlias.displayName, '本地备注');
+      expect(withLocalAlias.copyWith(alias: '').displayName, '书房主机');
+    });
+
+    testWidgets('NeoDeviceCard triggers hover rename and secondary right-click',
+        (tester) async {
+      var renameTapped = false;
+      var rightClicked = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 240,
+                child: NeoDeviceCard(
+                  name: '书房主机',
+                  statusLabel: '在线 1 ms',
+                  statusColor: NeoGlassColors.success,
+                  footerText: '192.168.31.17',
+                  artKind: NeoDeviceArtKind.monitor,
+                  height: 100,
+                  artWidth: 46,
+                  compactActions: true,
+                  onTap: () {},
+                  onRenameTap: () => renameTapped = true,
+                  onSecondaryTapDown: (_) => rightClicked = true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.byType(NeoDeviceCard)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.pumpAndSettle();
+      expect(renameTapped, isTrue);
+
+      await tester.tap(
+        find.byType(NeoDeviceCard),
+        buttons: kSecondaryButton,
+      );
+      await tester.pumpAndSettle();
+      expect(rightClicked, isTrue);
     });
   });
 }

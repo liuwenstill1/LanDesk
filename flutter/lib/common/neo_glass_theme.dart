@@ -1147,6 +1147,9 @@ class NeoDeviceCard extends StatefulWidget {
   final bool showStatusDot;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
+  final GestureTapDownCallback? onSecondaryTapDown;
+  final VoidCallback? onRenameTap;
+  final String? renameTooltip;
   final VoidCallback? onActionTap;
   final IconData actionIcon;
   final String? actionTooltip;
@@ -1169,6 +1172,9 @@ class NeoDeviceCard extends StatefulWidget {
     this.showStatusDot = true,
     this.onTap,
     this.onLongPress,
+    this.onSecondaryTapDown,
+    this.onRenameTap,
+    this.renameTooltip,
     this.onActionTap,
     this.actionIcon = Icons.arrow_forward_rounded,
     this.actionTooltip,
@@ -1286,6 +1292,7 @@ class _NeoDeviceCardState extends State<NeoDeviceCard> {
             child: InkWell(
               onTap: widget.onTap,
               onLongPress: widget.onLongPress,
+              onSecondaryTapDown: widget.onSecondaryTapDown,
               child: SizedBox(
                 height: widget.height,
                 child: Padding(
@@ -1311,21 +1318,61 @@ class _NeoDeviceCardState extends State<NeoDeviceCard> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Tooltip(
-                              message: widget.name,
-                              child: Text(
-                                NeoDeviceCard.formatDisplayName(widget.name),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: dense ? 14 : 15,
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.25,
-                                  color: widget.offline
-                                      ? NeoGlassColors.secondaryText(context)
-                                      : NeoGlassColors.primaryText(context),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Tooltip(
+                                    message: widget.name,
+                                    child: Text(
+                                      NeoDeviceCard.formatDisplayName(
+                                          widget.name),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: dense ? 14 : 15,
+                                        fontWeight: FontWeight.w600,
+                                        height: 1.25,
+                                        color: widget.offline
+                                            ? NeoGlassColors.secondaryText(
+                                                context)
+                                            : NeoGlassColors.primaryText(
+                                                context),
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                if (widget.onRenameTap != null) ...[
+                                  const SizedBox(width: 2),
+                                  AnimatedOpacity(
+                                    duration:
+                                        const Duration(milliseconds: 140),
+                                    opacity: _hovered ? 0.92 : 0.0,
+                                    child: IgnorePointer(
+                                      ignoring: !_hovered,
+                                      child: Tooltip(
+                                        message:
+                                            widget.renameTooltip ?? '重命名备注',
+                                        child: InkWell(
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                          onTap: widget.onRenameTap,
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(2.5),
+                                            child: Icon(
+                                              Icons.edit_outlined,
+                                              size: 13,
+                                              color:
+                                                  NeoGlassColors.secondaryText(
+                                                      context),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                             SizedBox(height: dense ? 3 : 4),
                             Row(

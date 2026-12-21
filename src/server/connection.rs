@@ -23,7 +23,7 @@ use crate::{
     display_service, ipc, privacy_mode, video_service, VERSION,
 };
 #[cfg(any(target_os = "android", target_os = "ios"))]
-use crate::{common::DEVICE_NAME, flutter::connection_manager::start_channel};
+use crate::flutter::connection_manager::start_channel;
 use cidr_utils::cidr::IpCidr;
 #[cfg(target_os = "android")]
 use hbb_common::protobuf::EnumOrUnknown;
@@ -2057,7 +2057,7 @@ impl Connection<'_> {
         }
         #[cfg(target_os = "android")]
         {
-            pi.hostname = DEVICE_NAME.lock().unwrap().clone();
+            pi.hostname = crate::hostname();
             pi.platform = "Android".into();
         }
         #[cfg(all(target_os = "macos", not(feature = "unix-file-copy-paste")))]

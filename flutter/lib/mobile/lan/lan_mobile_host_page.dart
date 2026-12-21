@@ -37,6 +37,7 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
   bool _directEnabled = true;
   bool _lanDiscoveryEnabled = true;
   int _directPort = kLanDefaultDirectPort;
+  String _customName = '';
   Timer? _pollTimer;
 
   @override
@@ -76,14 +77,19 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
     final port = LanHostNetworkHelper.parseDirectPort(
       bind.mainGetOptionSync(key: kOptionDirectAccessPort),
     );
+    final customName = LanHostNetworkHelper.sanitizeDeviceDisplayName(
+      bind.mainGetOptionSync(key: kOptionDeviceDisplayName),
+    );
     if (!mounted) return;
     if (direct != _directEnabled ||
         discovery != _lanDiscoveryEnabled ||
-        port != _directPort) {
+        port != _directPort ||
+        customName != _customName) {
       setState(() {
         _directEnabled = direct;
         _lanDiscoveryEnabled = discovery;
         _directPort = port;
+        _customName = customName;
       });
     }
   }
@@ -113,6 +119,100 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
     await mainSetBoolOption(kOptionEnableLanDiscovery, value);
     if (!mounted) return;
     setState(() => _lanDiscoveryEnabled = value);
+  }
+
+  Future<void> _showRenameDeviceDialog() async {
+    final ctrl = TextEditingController(text: _customName);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        final ink = NeoGlassColors.primaryText(ctx);
+        final subtle = NeoGlassColors.secondaryText(ctx);
+        final muted = NeoGlassColors.mutedText(ctx);
+        return AlertDialog(
+          backgroundColor: NeoGlassColors.sheetSurface(ctx),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          titlePadding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
+          contentPadding: const EdgeInsets.fromLTRB(22, 4, 22, 16),
+          actionsPadding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+          title: Text(
+            '重命名本机',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: ink,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '局域网内的电脑扫描或连接本手机时，将同步显示此名称。留空可恢复默认设备名。',
+                style: TextStyle(fontSize: 12.5, color: subtle, height: 1.45),
+              ),
+              const SizedBox(height: 14),
+              NeoRecessedWell(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                borderRadius: 12,
+                child: TextField(
+                  controller: ctrl,
+                  autofocus: true,
+                  maxLength: LanHostNetworkHelper.maxDeviceDisplayNameLength,
+                  buildCounter: (
+                    _, {
+                    required int currentLength,
+                    required bool isFocused,
+                    required int? maxLength,
+                  }) =>
+                      null,
+                  style: TextStyle(fontSize: 14, color: ink),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    border: InputBorder.none,
+                    hintText: '例如：我的手机',
+                    hintStyle: TextStyle(fontSize: 13.5, color: muted),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                  ),
+                  onSubmitted: (v) => Navigator.of(ctx).pop(v),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            if (_customName.isNotEmpty)
+              NeoGlassButton(
+                label: '恢复默认',
+                primary: false,
+                compact: true,
+                onPressed: () => Navigator.of(ctx).pop(''),
+              ),
+            NeoGlassButton(
+              label: '取消',
+              primary: false,
+              compact: true,
+              onPressed: () => Navigator.of(ctx).pop(),
+            ),
+            NeoGlassButton(
+              label: '保存',
+              primary: true,
+              compact: true,
+              onPressed: () => Navigator.of(ctx).pop(ctrl.text),
+            ),
+          ],
+        );
+      },
+    );
+    ctrl.dispose();
+    if (result == null) return;
+    final clean = LanHostNetworkHelper.sanitizeDeviceDisplayName(result);
+    await bind.mainSetOption(key: kOptionDeviceDisplayName, value: clean);
+    if (!mounted) return;
+    setState(() => _customName = clean);
+    showToast(clean.isEmpty ? '已恢复默认设备名' : '已将本机重命名为「$clean」');
   }
 
   @override
@@ -226,10 +326,57 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            '端口 $_directPort · 局域网免密直连（授权由 NanoPi Hub 统一管理）',
-            style: TextStyle(fontSize: 12, color: subtle),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Material(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFF1F2532)
+                    : NeoGlassColors.wellTop,
+                borderRadius: BorderRadius.circular(8),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: _showRenameDeviceDialog,
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 160),
+                          child: Text(
+                            _customName.isNotEmpty ? _customName : 'Android 设备',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: subtle,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.edit_outlined,
+                          size: 13,
+                          color: NeoGlassColors.accent,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  '端口 $_directPort · 局域网免密直连',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: muted),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           Wrap(
