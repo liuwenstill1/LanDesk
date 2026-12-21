@@ -827,7 +827,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
           final paints = [
             ImagePaint(ffiModel: gFFI.ffiModel),
             Positioned(
-              top: 10,
+              top: MediaQuery.of(context).padding.top + 10,
               right: 10,
               child: QualityMonitor(gFFI.qualityMonitorModel),
             ),

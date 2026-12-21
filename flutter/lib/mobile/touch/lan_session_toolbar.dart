@@ -6,10 +6,19 @@ import '../../models/model.dart';
 import 'touch_settings.dart';
 
 /// HyperOS v9 session controls for NeoDesk mobile remote sessions:
-/// - Top compact black "Super Island" status pill (peer name + live latency)
 /// - Floating white capsule toolbar (bottom in portrait, vertical right in
 ///   landscape), collapsible to a discreet pill so the remote screen stays open
 /// - C4 "More" sheet with thick HyperOS sliders + C5 Gesture Cheat Sheet
+String formatSessionDelayLabel(String? rawDelay, String? rawFps) {
+  final delay = rawDelay?.trim() ?? '';
+  if (delay.isEmpty) return '';
+  final fpsZero = rawFps != null &&
+      rawFps.replaceAll(' ', '').replaceAll('0', '').isEmpty;
+  final display = fpsZero ? '0' : delay;
+  if (display.toLowerCase().endsWith('ms')) return display;
+  return '$display ms';
+}
+
 class LanSessionToolbar extends StatefulWidget {
   final FFI ffi;
   final LanDeskTouchSettings settings;
@@ -44,30 +53,15 @@ class _LanSessionToolbarState extends State<LanSessionToolbar> {
   bool _collapsed = false;
 
   @override
-  void initState() {
-    super.initState();
-    widget.ffi.qualityMonitorModel.addListener(_onQualityChanged);
-  }
-
-  @override
   void didUpdateWidget(covariant LanSessionToolbar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.ffi != widget.ffi) {
-      oldWidget.ffi.qualityMonitorModel.removeListener(_onQualityChanged);
-      widget.ffi.qualityMonitorModel.addListener(_onQualityChanged);
-    }
     _scheduleSyncBlockedRect();
   }
 
   @override
   void dispose() {
-    widget.ffi.qualityMonitorModel.removeListener(_onQualityChanged);
     _clearBlockedRect();
     super.dispose();
-  }
-
-  void _onQualityChanged() {
-    if (mounted) setState(() {});
   }
 
   void _clearBlockedRect() {
@@ -115,10 +109,13 @@ class _LanSessionToolbarState extends State<LanSessionToolbar> {
 
   void _openMoreSheet() {
     _haptic();
+    final qm = widget.ffi.qualityMonitorModel.data;
+    final delayLabel = formatSessionDelayLabel(qm.delay, qm.fps);
     showNeoSheet<void>(
       context: context,
       builder: (ctx) => _SessionMoreSheet(
-        peerName: _peerDisplayName(),
+        peerName: NeoDeviceCard.formatDisplayName(_peerDisplayName()),
+        delayLabel: delayLabel,
         settings: widget.settings,
         isTouchMode: widget.ffi.ffiModel.touchMode,
         onToggleTouchMode: () {
@@ -146,53 +143,6 @@ class _LanSessionToolbarState extends State<LanSessionToolbar> {
     if (hostname.isNotEmpty) return hostname;
     final id = widget.ffi.id.trim();
     return id.isNotEmpty ? id : '远程电脑';
-  }
-
-  Widget _buildSuperIsland(BuildContext context) {
-    final delay = widget.ffi.qualityMonitorModel.data.delay?.trim() ?? '';
-    final topSafe = MediaQuery.of(context).padding.top;
-    return Positioned(
-      top: (topSafe > 6 ? topSafe : 6) + 2,
-      left: 0,
-      right: 0,
-      child: IgnorePointer(
-        child: Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.86),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _peerDisplayName(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
-                if (delay.isNotEmpty) ...[
-                  const SizedBox(width: 8),
-                  Text(
-                    delay,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      color: NeoGlassColors.success,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _toolbarItem({
@@ -374,7 +324,6 @@ class _LanSessionToolbarState extends State<LanSessionToolbar> {
 
     return Stack(
       children: [
-        _buildSuperIsland(context),
         if (isLandscape)
           Positioned(
             right: (mq.padding.right > 10 ? mq.padding.right : 10),
@@ -396,6 +345,7 @@ class _LanSessionToolbarState extends State<LanSessionToolbar> {
 
 class _SessionMoreSheet extends StatefulWidget {
   final String peerName;
+  final String delayLabel;
   final LanDeskTouchSettings settings;
   final bool isTouchMode;
   final VoidCallback onToggleTouchMode;
@@ -407,6 +357,7 @@ class _SessionMoreSheet extends StatefulWidget {
 
   const _SessionMoreSheet({
     required this.peerName,
+    this.delayLabel = '',
     required this.settings,
     required this.isTouchMode,
     required this.onToggleTouchMode,
@@ -523,9 +474,13 @@ class _SessionMoreSheetState extends State<_SessionMoreSheet> {
   @override
   Widget build(BuildContext context) {
     final s = widget.settings;
+    final modeLabel = _touchMode ? '直接触控' : '触控板';
+    final subtitle = widget.delayLabel.isNotEmpty
+        ? '$modeLabel · 延迟 ${widget.delayLabel}'
+        : '当前：$modeLabel模式';
     return NeoSheet(
       title: widget.peerName,
-      subtitle: _touchMode ? '当前：直接触控模式' : '当前：触控板模式',
+      subtitle: subtitle,
       cancelLabel: '收起',
       primaryLabel: '断开连接',
       primaryDanger: true,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common/neo_glass_theme.dart';
 import 'package:flutter_hbb/desktop/lan/lan_desktop_host_panel.dart';
 import 'package:flutter_hbb/mobile/lan/lan_host.dart';
+import 'package:flutter_hbb/mobile/touch/lan_session_toolbar.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -221,6 +222,16 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(rightClicked, isTrue);
+    });
+
+    test('formatSessionDelayLabel appends ms and normalizes zero-fps delay',
+        () {
+      expect(formatSessionDelayLabel(null, null), '');
+      expect(formatSessionDelayLabel('  ', '60'), '');
+      expect(formatSessionDelayLabel('14', '60'), '14 ms');
+      expect(formatSessionDelayLabel('14ms', '60'), '14ms');
+      expect(formatSessionDelayLabel('99', '0'), '0 ms');
+      expect(formatSessionDelayLabel('99', '0 0'), '0 ms');
     });
   });
 }

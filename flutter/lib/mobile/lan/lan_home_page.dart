@@ -1058,12 +1058,7 @@ class _LanHomePageState extends State<LanHomePage> {
               alignment: WrapAlignment.center,
               children: [
                 if (isReady)
-                  chip(
-                    host.latencyMs != null
-                        ? '在线 ${host.latencyMs} ms'
-                        : '在线可直连',
-                    green: true,
-                  )
+                  chip('在线可直连', green: true)
                 else if (host.status == LanHostStatus.needsDirectAccess)
                   chip('需开启直连')
                 else
@@ -1644,11 +1639,7 @@ class _LanHomePageState extends State<LanHomePage> {
                           ),
                         ),
                         trailing: Text(
-                          online
-                              ? (h.latencyMs != null
-                                  ? '${h.latencyMs} ms'
-                                  : '在线')
-                              : '离线',
+                          online ? '在线' : '离线',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
@@ -1987,9 +1978,7 @@ class _LanHomePageState extends State<LanHomePage> {
   Widget _buildHeroHostCard(BuildContext context, LanHost host) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isReady = host.status == LanHostStatus.directReady;
-    final statusText = isReady
-        ? (host.latencyMs != null ? '在线 ${host.latencyMs} ms' : '在线可直连')
-        : '需开启直连';
+    final statusText = isReady ? '在线' : '需开启直连';
     final statusColor =
         isReady ? NeoGlassColors.success : NeoGlassColors.warning;
 
@@ -2097,12 +2086,16 @@ class _LanHomePageState extends State<LanHomePage> {
                                       color: statusColor,
                                     ),
                                   ),
-                                  Text(
-                                    ' · ${_shortIpLabel(host)}',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      color:
-                                          NeoGlassColors.mutedText(context),
+                                  Flexible(
+                                    child: Text(
+                                      ' · ${_shortIpLabel(host)}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color:
+                                            NeoGlassColors.mutedText(context),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -2169,7 +2162,7 @@ class _LanHomePageState extends State<LanHomePage> {
     final isOffline = host.status == LanHostStatus.offline;
     final isReady = host.status == LanHostStatus.directReady;
     final statusLabel = isReady
-        ? (host.latencyMs != null ? '在线 ${host.latencyMs} ms' : '在线')
+        ? '在线'
         : (host.status == LanHostStatus.needsDirectAccess ? '需开直连' : '离线');
     final statusColor = isReady
         ? NeoGlassColors.success
