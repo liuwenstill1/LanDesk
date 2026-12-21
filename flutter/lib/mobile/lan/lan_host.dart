@@ -99,7 +99,8 @@ class LanHost {
     final a = alias.trim();
     if (a.isNotEmpty) return a;
     final h = hostname.trim();
-    if (h.isNotEmpty) return h;
+    if (h.isNotEmpty && h.toLowerCase() != 'unknown') return h;
+    if (osPlatform == LanHostPlatform.android) return 'Android 设备';
     return ip;
   }
 

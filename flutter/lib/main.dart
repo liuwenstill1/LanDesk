@@ -170,8 +170,23 @@ void runMainApp(bool startService) async {
   WindowOptions windowOptions = getHiddenTitleBarWindowOptions(
       isMainWindow: true, alwaysOnTop: alwaysOnTop);
   windowManager.waitUntilReadyToShow(windowOptions, () async {
-    // Restore the location of the main window before window hide or show.
-    await restoreWindowPosition(WindowType.Main);
+    // One-time migration to NeoDesk's lightweight compact main window size.
+    const compactSize = Size(680, 430);
+    if (!bind.isIncomingOnly() &&
+        bind.getLocalFlutterOption(k: 'neodesk-compact-main-v1') != 'Y') {
+      await bind.setLocalFlutterOption(k: 'neodesk-compact-main-v1', v: 'Y');
+      await windowManager.setSize(compactSize);
+      await windowManager.center();
+      if (isWindows) {
+        await windowManager.setSize(compactSize);
+      }
+    } else {
+      // Restore the location of the main window before window hide or show.
+      await restoreWindowPosition(WindowType.Main);
+    }
+    if (!bind.isIncomingOnly()) {
+      await windowManager.setMinimumSize(const Size(540, 360));
+    }
     // Check the startup argument, if we successfully handle the argument, we keep the main window hidden.
     final handledByUniLinks = await initUniLinks();
     debugPrint("handled by uni links: $handledByUniLinks");

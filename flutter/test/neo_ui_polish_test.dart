@@ -11,6 +11,23 @@ void main() {
       expect(lanHostPlatformLabel(LanHostPlatform.android), 'Android');
     });
 
+    test('LanHost.displayName avoids raw unknown hostname', () {
+      const androidUnknown = LanHost(
+        key: 'addr:192.168.31.205:21118',
+        ip: '192.168.31.205',
+        hostname: 'unknown',
+        platform: 'Android',
+      );
+      expect(androidUnknown.displayName, 'Android 设备');
+
+      const genericUnknown = LanHost(
+        key: 'addr:192.168.31.99:21118',
+        ip: '192.168.31.99',
+        hostname: 'unknown',
+      );
+      expect(genericUnknown.displayName, '192.168.31.99');
+    });
+
     test('NeoDeviceCard.formatDisplayName strips .local suffix cleanly', () {
       expect(
         NeoDeviceCard.formatDisplayName('lwdemacbook-pro.local'),
@@ -89,6 +106,9 @@ void main() {
                 statusColor: NeoGlassColors.success,
                 footerText: '192.168.31.205',
                 artKind: NeoDeviceArtKind.phone,
+                height: 100,
+                artWidth: 46,
+                compactActions: true,
                 actionTooltip: '连接桌面',
                 onActionTap: () => primaryTapped = true,
                 secondaryActionIcon: Icons.folder_open_rounded,

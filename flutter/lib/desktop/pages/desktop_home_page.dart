@@ -37,7 +37,6 @@ const borderColor = Color(0xFF0A84FF);
 class _DesktopHomePageState extends State<DesktopHomePage>
     with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
   final _leftPaneScrollController = ScrollController();
-  int _desktopTabIndex = 0;
 
   @override
   bool get wantKeepAlive => true;
@@ -74,53 +73,101 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final incomingOnly = bind.isIncomingOnly();
+
     return _buildBlock(
       child: NeoGlassBackground(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Row(
                 children: [
-                  const NeoAppIcon(size: 26),
-                  const SizedBox(width: 9),
+                  const NeoAppIcon(size: 22),
+                  const SizedBox(width: 8),
                   Text(
                     'NeoDesk',
                     style: TextStyle(
-                      fontSize: 15.5,
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.3,
                       color: NeoGlassColors.primaryText(context),
                     ),
                   ),
-                  const SizedBox(width: 18),
-                  NeoSegmentedTabs(
-                    labels: const ['本机', '控制其他电脑'],
-                    selectedIndex: _desktopTabIndex,
-                    onChanged: (idx) => setState(() => _desktopTabIndex = idx),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF1A202D)
+                          : const Color(0xFFE9EBF0),
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Text(
+                      'v$version · 局域网',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        color: NeoGlassColors.secondaryText(context),
+                      ),
+                    ),
                   ),
                   const Spacer(),
+                  if (!bind.isDisableSettings()) ...[
+                    NeoIconButton(
+                      tooltip: '设置',
+                      icon: Icons.settings_outlined,
+                      size: 30,
+                      onPressed: DesktopTabPage.onAddSetting,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
                   NeoIconButton(
-                    tooltip: '设置',
-                    icon: Icons.settings_outlined,
-                    size: 36,
-                    onPressed: DesktopTabPage.onAddSetting,
+                    tooltip: '退出 NeoDesk',
+                    icon: Icons.power_settings_new_rounded,
+                    size: 30,
+                    iconColor: NeoGlassColors.danger,
+                    backgroundColor: isDark
+                        ? NeoGlassColors.danger.withOpacity(0.16)
+                        : NeoGlassColors.dangerBg,
+                    onPressed: _quitApp,
                   ),
                 ],
               ),
             ),
             Expanded(
-              child: IndexedStack(
-                index: _desktopTabIndex,
-                children: [
-                  buildLeftPane(context),
-                  const LanDesktopControllerPanel(),
-                ],
-              ),
+              child: incomingOnly
+                  ? buildLeftPane(context)
+                  : LanDesktopControllerPanel(
+                      topSection: _buildCompactHostBanner(context),
+                    ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildCompactHostBanner(BuildContext context) {
+    if (bind.isOutgoingOnly()) {
+      return const SizedBox.shrink();
+    }
+    return ChangeNotifierProvider.value(
+      value: gFFI.serverModel,
+      child: Obx(() {
+        final stopped = svcStopped.value;
+        final help = _buildLanHelpCard();
+        return LanDesktopHostPanel(
+          svcStopped: stopped,
+          helpCard: help,
+          compactStrip: true,
+          onOpenSettings: DesktopTabPage.onAddSetting,
+          onQuit: _quitApp,
+          onLayoutChanged: _scheduleWindowResize,
+        );
+      }),
     );
   }
 

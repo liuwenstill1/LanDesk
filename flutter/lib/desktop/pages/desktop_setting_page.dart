@@ -28,9 +28,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
 
-const double _kTabWidth = 200;
-const double _kTabHeight = 42;
-const double _kCardFixedWidth = 540;
+const double _kTabWidth = 152;
+const double _kTabHeight = 40;
+const double _kCardFixedWidth = 500;
 const double _kCardLeftMargin = 15;
 const double _kContentHMargin = 15;
 const double _kContentHSubMargin = _kContentHMargin + 33;
@@ -2739,8 +2739,8 @@ Widget _Card(
       children: [
         Flexible(
           child: Container(
-            constraints: const BoxConstraints(maxWidth: _kCardFixedWidth + 40),
-            margin: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            constraints: const BoxConstraints(maxWidth: _kCardFixedWidth + 24),
+            margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: NeoGlassCard(
               borderRadius: 18,
               padding: const EdgeInsets.fromLTRB(6, 14, 14, 14),

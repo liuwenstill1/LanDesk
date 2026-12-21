@@ -12,7 +12,10 @@ enum _DesktopHostFilter { all, windows, macos, android }
 /// Soft-3D v4 Desktop LAN Controller panel (right pane of DesktopHomePage),
 /// enabling Windows and macOS clients to discover and control other LAN hosts.
 class LanDesktopControllerPanel extends StatefulWidget {
-  const LanDesktopControllerPanel({Key? key}) : super(key: key);
+  final Widget? topSection;
+
+  const LanDesktopControllerPanel({Key? key, this.topSection})
+      : super(key: key);
 
   @override
   State<LanDesktopControllerPanel> createState() =>
@@ -523,6 +526,9 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
       artKind: _artKindFor(host.osPlatform),
       offline: isOffline,
       showStatusDot: !isOffline,
+      height: 100,
+      artWidth: 46,
+      compactActions: true,
       actionIcon: canWake
           ? Icons.power_settings_new_rounded
           : Icons.arrow_forward_rounded,
@@ -547,6 +553,7 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final ink = NeoGlassColors.primaryText(context);
     final subtle = NeoGlassColors.secondaryText(context);
     final muted = NeoGlassColors.mutedText(context);
@@ -554,105 +561,68 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
     final hasPrunable = _hosts.any(
       (h) => h.status == LanHostStatus.offline && !h.pinned && !h.manuallyAdded,
     );
+    final subnetLabel = _networkInfo?.subnetPrefix != null
+        ? '${formatSubnetCidr(_networkInfo!.subnetPrefix!)}'
+            '${_customSubnets.isNotEmpty ? ' +${_customSubnets.length}' : ''}'
+        : (_customSubnets.isNotEmpty
+            ? '自定义网段 (${_customSubnets.length})'
+            : '自定义网段');
 
     return NeoGlassBackground(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header
-            Row(
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '控制局域网电脑',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: ink,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _networkInfo?.subnetPrefix != null
-                          ? '当前网段 ${formatSubnetCidr(_networkInfo!.subnetPrefix!)}'
-                              '${_customSubnets.isNotEmpty ? ' + ${_customSubnets.length} 个自定义网段' : ''}'
-                          : '输入目标电脑的局域网 IP 即可直连',
-                      style: TextStyle(fontSize: 12, color: subtle),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                NeoGlassButton(
-                  label: _customSubnets.isNotEmpty
-                      ? '网段 (${_customSubnets.length})'
-                      : '自定义网段',
-                  icon: Icons.lan_outlined,
-                  primary: false,
-                  compact: true,
-                  onPressed: _showCustomSubnetsDialog,
-                ),
-                const SizedBox(width: 8),
-                NeoIconButton(
-                  tooltip: '深度扫描网段',
-                  icon: Icons.radar_rounded,
-                  onPressed: _isDeepScanning ? null : () => _runDeepScan(),
-                ),
-                const SizedBox(width: 8),
-                NeoIconButton(
-                  tooltip: '快速刷新',
-                  icon: Icons.refresh_rounded,
-                  onPressed: _isScanning ? null : _runFastScan,
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
+            if (widget.topSection != null) ...[
+              widget.topSection!,
+              const SizedBox(height: 10),
+            ],
 
-            // Direct IP connect card
+            // Slim Spotlight-style Direct IP quick-connect bar
             NeoGlassCard(
-              padding: const EdgeInsets.all(12),
+              borderRadius: 14,
+              padding: const EdgeInsets.fromLTRB(12, 5, 5, 5),
               child: Row(
                 children: [
+                  const Icon(
+                    Icons.bolt_rounded,
+                    size: 17,
+                    color: NeoGlassColors.accent,
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
-                    child: NeoRecessedWell(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 2),
-                      borderRadius: 11,
-                      child: TextField(
-                        controller: _targetController,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontFamily: 'monospace',
-                          color: ink,
-                        ),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          border: InputBorder.none,
-                          hintText: '输入局域网 IP，例如 192.168.1.23',
-                          hintStyle: TextStyle(
-                            fontSize: 13,
-                            color: muted,
-                            fontFamily: 'monospace',
-                          ),
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 9),
-                        ),
-                        onSubmitted: (_) => _connectDirectInput(),
+                    child: TextField(
+                      controller: _targetController,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontFamily: 'monospace',
+                        color: ink,
                       ),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        border: InputBorder.none,
+                        hintText: '输入局域网 IP 直连，例如 192.168.31.10',
+                        hintStyle: TextStyle(
+                          fontSize: 12.5,
+                          color: muted,
+                          fontFamily: 'monospace',
+                        ),
+                        contentPadding:
+                            const EdgeInsets.symmetric(vertical: 8),
+                      ),
+                      onSubmitted: (_) => _connectDirectInput(),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   NeoGlassButton(
-                    label: '连接桌面',
-                    icon: Icons.desktop_windows_rounded,
+                    label: '连接',
+                    icon: Icons.arrow_forward_rounded,
                     primary: true,
                     compact: true,
                     onPressed: () => _connectDirectInput(),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   NeoGlassButton(
                     label: '传文件',
                     icon: Icons.folder_open_rounded,
@@ -663,99 +633,166 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 11),
 
-            // Filter row + scan progress
+            // Compact filter row + inline subnet pill & scan actions
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 NeoTabText(
                   label: '全部 (${_hosts.length})',
                   selected: _filter == _DesktopHostFilter.all,
+                  compact: true,
                   onTap: () =>
                       setState(() => _filter = _DesktopHostFilter.all),
                 ),
-                const SizedBox(width: 18),
+                const SizedBox(width: 14),
                 NeoTabText(
                   label: 'Windows',
                   selected: _filter == _DesktopHostFilter.windows,
+                  compact: true,
                   onTap: () =>
                       setState(() => _filter = _DesktopHostFilter.windows),
                 ),
-                const SizedBox(width: 18),
+                const SizedBox(width: 14),
                 NeoTabText(
                   label: 'Mac',
                   selected: _filter == _DesktopHostFilter.macos,
+                  compact: true,
                   onTap: () =>
                       setState(() => _filter = _DesktopHostFilter.macos),
                 ),
                 if (_hosts.any((h) => h.osPlatform == LanHostPlatform.android) ||
                     _filter == _DesktopHostFilter.android) ...[
-                  const SizedBox(width: 18),
+                  const SizedBox(width: 14),
                   NeoTabText(
                     label: 'Android',
                     selected: _filter == _DesktopHostFilter.android,
+                    compact: true,
                     onTap: () =>
                         setState(() => _filter = _DesktopHostFilter.android),
                   ),
                 ],
                 const Spacer(),
                 if (_isDeepScanning)
-                  Text(
-                    '深度扫描 $_deepSubnets 个网段 ($_deepDone/$_deepTotal)...',
-                    style: TextStyle(fontSize: 12, color: subtle),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text(
+                      '扫描 $_deepSubnets 网段 ${(_deepTotal > 0 ? (_deepDone * 100 / _deepTotal).round() : 0)}%',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w500,
+                        color: NeoGlassColors.accent,
+                      ),
+                    ),
                   )
                 else if (_isScanning)
-                  Text(
-                    '正在扫描局域网...',
-                    style: TextStyle(fontSize: 12, color: subtle),
-                  )
-                else if (hasPrunable)
-                  TextButton(
-                    onPressed: _pruneOffline,
-                    child: const Text(
-                      '清理离线设备',
-                      style: TextStyle(fontSize: 12),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text(
+                      '扫描中...',
+                      style: TextStyle(fontSize: 11.5, color: muted),
                     ),
                   ),
+                Tooltip(
+                  message: '管理自定义扫描网段',
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: Material(
+                      color: isDark
+                          ? const Color(0xFF1A202D)
+                          : const Color(0xFFE9EBF0),
+                      borderRadius: BorderRadius.circular(8),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: _showCustomSubnetsDialog,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 5),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.lan_outlined,
+                                  size: 13, color: subtle),
+                              const SizedBox(width: 4),
+                              Text(
+                                subnetLabel,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontFamily: 'monospace',
+                                  color: subtle,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                NeoIconButton(
+                  tooltip: '深度扫描网段',
+                  icon: Icons.radar_rounded,
+                  size: 28,
+                  onPressed: _isDeepScanning ? null : () => _runDeepScan(),
+                ),
+                const SizedBox(width: 5),
+                NeoIconButton(
+                  tooltip: '快速刷新',
+                  icon: Icons.refresh_rounded,
+                  size: 28,
+                  onPressed: _isScanning ? null : _runFastScan,
+                ),
+                if (hasPrunable && !_isScanning && !_isDeepScanning) ...[
+                  const SizedBox(width: 5),
+                  NeoIconButton(
+                    tooltip: '清理离线设备',
+                    icon: Icons.cleaning_services_outlined,
+                    size: 28,
+                    onPressed: _pruneOffline,
+                  ),
+                ],
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
 
-            // Discovered & saved LAN computers grid (v9 F4 Mi-Home cards)
+            // Discovered & saved LAN devices compact grid
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : filtered.isEmpty
                       ? Center(
                           child: NeoGlassCard(
+                            borderRadius: 16,
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 28, vertical: 24),
+                                horizontal: 22, vertical: 16),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 const NeoDeviceArt(
                                   kind: NeoDeviceArtKind.monitor,
-                                  width: 84,
+                                  width: 56,
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 8),
                                 Text(
-                                  '暂未发现其他局域网电脑',
+                                  '暂未发现其他局域网设备',
                                   style: TextStyle(
-                                    fontSize: 14.5,
+                                    fontSize: 13.5,
                                     fontWeight: FontWeight.w600,
                                     color: ink,
                                   ),
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: 4),
                                 Text(
-                                  '可在上方直接输入 IP 连接，或点击「深度扫描网段」发现同网段电脑。',
+                                  '可在上方直接输入 IP 连接，或点击深度扫描发现同网段设备',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 12, color: subtle),
+                                  style:
+                                      TextStyle(fontSize: 11.5, color: subtle),
                                 ),
-                                const SizedBox(height: 14),
+                                const SizedBox(height: 10),
                                 NeoGlassButton(
-                                  label: '深度扫描网段 (21118)',
+                                  label: '深度扫描网段',
                                   icon: Icons.radar_rounded,
                                   primary: true,
                                   compact: true,
@@ -770,10 +807,10 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
                       : GridView.builder(
                           gridDelegate:
                               const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 280,
-                            mainAxisExtent: 132,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
+                            maxCrossAxisExtent: 230,
+                            mainAxisExtent: 100,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
                           ),
                           itemCount: filtered.length,
                           itemBuilder: (context, index) =>

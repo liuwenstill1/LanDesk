@@ -1155,6 +1155,8 @@ class NeoDeviceCard extends StatefulWidget {
   final IconData? secondaryActionIcon;
   final String? secondaryActionTooltip;
   final bool compactActions;
+  final double height;
+  final double artWidth;
 
   const NeoDeviceCard({
     Key? key,
@@ -1175,6 +1177,8 @@ class NeoDeviceCard extends StatefulWidget {
     this.secondaryActionIcon,
     this.secondaryActionTooltip,
     this.compactActions = false,
+    this.height = 132,
+    this.artWidth = 60,
   }) : super(key: key);
 
   static String formatDisplayName(String raw) {
@@ -1195,7 +1199,6 @@ class _NeoDeviceCardState extends State<NeoDeviceCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = NeoGlassColors._dark(context);
-    final radius = BorderRadius.circular(NeoGlassColors.radiusCard);
     final bg = isDark ? NeoGlassColors._darkSurface : Colors.white;
     final actionBg = widget.actionPrimary
         ? NeoGlassColors.accent
@@ -1205,11 +1208,14 @@ class _NeoDeviceCardState extends State<NeoDeviceCard> {
         : NeoGlassColors.secondaryText(context);
     final hasSecondary = widget.onSecondaryActionTap != null &&
         widget.secondaryActionIcon != null;
-    final primarySize = widget.compactActions ? 34.0 : 36.0;
-    final secondarySize = widget.compactActions ? 32.0 : 36.0;
-    final secondaryRight = primarySize + 8.0;
+    final dense = widget.height <= 110;
+    final primarySize = dense ? 30.0 : (widget.compactActions ? 34.0 : 36.0);
+    final secondarySize = dense ? 30.0 : (widget.compactActions ? 32.0 : 36.0);
+    final secondaryRight = primarySize + 6.0;
     final footerRight =
-        hasSecondary ? secondaryRight + secondarySize + 8.0 : primarySize + 10.0;
+        hasSecondary ? secondaryRight + secondarySize + 6.0 : primarySize + 8.0;
+    final cardRadius =
+        BorderRadius.circular(dense ? 16.0 : NeoGlassColors.radiusCard);
 
     Widget primaryBtn = NeoPressScale(
       enabled: widget.onActionTap != null,
@@ -1224,7 +1230,8 @@ class _NeoDeviceCardState extends State<NeoDeviceCard> {
             width: primarySize,
             height: primarySize,
             child: Icon(widget.actionIcon,
-                size: widget.compactActions ? 17 : 18, color: actionFg),
+                size: dense ? 15.5 : (widget.compactActions ? 17 : 18),
+                color: actionFg),
           ),
         ),
       ),
@@ -1251,7 +1258,7 @@ class _NeoDeviceCardState extends State<NeoDeviceCard> {
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: radius,
+            borderRadius: cardRadius,
             border: Border.all(
               color: _hovered
                   ? NeoGlassColors.accent.withOpacity(0.32)
@@ -1267,22 +1274,24 @@ class _NeoDeviceCardState extends State<NeoDeviceCard> {
                       color: _hovered
                           ? const Color(0x12000000)
                           : const Color(0x08000000),
-                      blurRadius: _hovered ? 16 : 10,
-                      offset: Offset(0, _hovered ? 4 : 2),
+                      blurRadius: _hovered ? 14 : 8,
+                      offset: Offset(0, _hovered ? 3 : 1.5),
                     ),
                   ],
           ),
           child: Material(
             color: Colors.transparent,
-            borderRadius: radius,
+            borderRadius: cardRadius,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: widget.onTap,
               onLongPress: widget.onLongPress,
               child: SizedBox(
-                height: 132,
+                height: widget.height,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
+                  padding: dense
+                      ? const EdgeInsets.fromLTRB(12, 11, 10, 10)
+                      : const EdgeInsets.fromLTRB(14, 14, 12, 12),
                   child: Stack(
                     children: [
                       Positioned(
@@ -1291,13 +1300,13 @@ class _NeoDeviceCardState extends State<NeoDeviceCard> {
                         child: NeoDeviceArt(
                           kind: widget.artKind,
                           offline: widget.offline,
-                          width: 60,
+                          width: widget.artWidth,
                         ),
                       ),
                       Positioned(
                         left: 0,
                         top: 0,
-                        right: 66,
+                        right: widget.artWidth + 6,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
@@ -1309,7 +1318,7 @@ class _NeoDeviceCardState extends State<NeoDeviceCard> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 15,
+                                  fontSize: dense ? 14 : 15,
                                   fontWeight: FontWeight.w600,
                                   height: 1.25,
                                   color: widget.offline
@@ -1318,7 +1327,7 @@ class _NeoDeviceCardState extends State<NeoDeviceCard> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            SizedBox(height: dense ? 3 : 4),
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -1339,7 +1348,7 @@ class _NeoDeviceCardState extends State<NeoDeviceCard> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: dense ? 11.5 : 12,
                                       fontWeight: FontWeight.w500,
                                       color: widget.statusColor,
                                     ),
@@ -1352,14 +1361,15 @@ class _NeoDeviceCardState extends State<NeoDeviceCard> {
                       ),
                       Positioned(
                         left: 0,
-                        bottom: 4,
+                        bottom: dense ? 4 : 4,
                         right: footerRight,
                         child: Text(
                           widget.footerText,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: dense ? 11.5 : 12,
+                            fontFamily: dense ? 'monospace' : null,
                             color: NeoGlassColors.mutedText(context),
                           ),
                         ),
@@ -1386,7 +1396,9 @@ class _NeoDeviceCardState extends State<NeoDeviceCard> {
                                     height: secondarySize,
                                     child: Icon(
                                       widget.secondaryActionIcon,
-                                      size: widget.compactActions ? 16 : 17,
+                                      size: dense
+                                          ? 14.5
+                                          : (widget.compactActions ? 16 : 17),
                                       color:
                                           NeoGlassColors.secondaryText(context),
                                     ),
@@ -1418,23 +1430,28 @@ class NeoTabText extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final bool compact;
 
   const NeoTabText({
     Key? key,
     required this.label,
     required this.selected,
     required this.onTap,
+    this.compact = false,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+    final activeSize = compact ? 13.5 : 17.5;
+    final inactiveSize = compact ? 12.5 : 14.5;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+          padding: EdgeInsets.symmetric(
+              vertical: compact ? 2 : 4, horizontal: 2),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1442,7 +1459,7 @@ class NeoTabText extends StatelessWidget {
                 duration: const Duration(milliseconds: 160),
                 curve: Curves.easeOutCubic,
                 style: TextStyle(
-                  fontSize: selected ? 17.5 : 14.5,
+                  fontSize: selected ? activeSize : inactiveSize,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: selected
                       ? NeoGlassColors.primaryText(context)
@@ -1450,12 +1467,12 @@ class NeoTabText extends StatelessWidget {
                 ),
                 child: Text(label),
               ),
-              const SizedBox(height: 3),
+              SizedBox(height: compact ? 2 : 3),
               AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
-                width: selected ? 18 : 0,
-                height: 3,
+                width: selected ? (compact ? 14 : 18) : 0,
+                height: compact ? 2.5 : 3,
                 decoration: BoxDecoration(
                   color: selected ? NeoGlassColors.accent : Colors.transparent,
                   borderRadius: BorderRadius.circular(2),

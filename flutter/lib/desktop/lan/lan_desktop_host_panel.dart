@@ -158,6 +158,7 @@ class LanDesktopHostPanel extends StatefulWidget {
   final bool svcStopped;
   final Widget? helpCard;
   final double? minHeight;
+  final bool compactStrip;
   final VoidCallback onOpenSettings;
   final VoidCallback onQuit;
   final VoidCallback? onLayoutChanged;
@@ -167,6 +168,7 @@ class LanDesktopHostPanel extends StatefulWidget {
     required this.svcStopped,
     required this.helpCard,
     this.minHeight,
+    this.compactStrip = false,
     required this.onOpenSettings,
     required this.onQuit,
     this.onLayoutChanged,
@@ -302,6 +304,14 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     final primaryIp = _addresses.isNotEmpty ? _addresses.first.ip : '';
     final connectTarget =
         LanHostNetworkHelper.formatConnectTarget(primaryIp, _directPort);
+
+    if (widget.compactStrip) {
+      return _buildCompactStrip(
+        context: context,
+        isReady: isReady,
+        connectTarget: connectTarget,
+      );
+    }
 
     final safeMinH = (widget.minHeight != null && widget.minHeight!.isFinite)
         ? widget.minHeight!
@@ -679,6 +689,294 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
             onChanged: onChanged,
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCompactStrip({
+    required BuildContext context,
+    required bool isReady,
+    required String connectTarget,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ink = NeoGlassColors.primaryText(context);
+    final muted = NeoGlassColors.mutedText(context);
+    final statusColor = widget.svcStopped
+        ? NeoGlassColors.danger
+        : (isReady ? NeoGlassColors.success : NeoGlassColors.warning);
+    final hostLabel = NeoDeviceCard.formatDisplayName(_hostname);
+    final statusSubtitle = widget.svcStopped
+        ? '被控服务已停止 · 点击右侧启动'
+        : (isReady
+            ? '$hostLabel · 端口 $_directPort · 免密即点即连'
+            : '$hostLabel · 局域网直连已关闭');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        NeoGlassCard(
+          borderRadius: 16,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final narrow = constraints.maxWidth < 520;
+              final identityBlock = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: statusColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Tooltip(
+                        message: connectTarget.isEmpty
+                            ? '未检测到局域网 IP'
+                            : '点击复制本机地址',
+                        child: MouseRegion(
+                          cursor: connectTarget.isEmpty
+                              ? SystemMouseCursors.basic
+                              : SystemMouseCursors.click,
+                          child: GestureDetector(
+                            onTap: connectTarget.isEmpty
+                                ? null
+                                : () => _copyText(connectTarget, '局域网地址'),
+                            child: Text(
+                              _loadingIps
+                                  ? '正在检测...'
+                                  : (connectTarget.isNotEmpty
+                                      ? connectTarget
+                                      : '未连接局域网'),
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'monospace',
+                                letterSpacing: -0.4,
+                                color: isReady ? ink : muted,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      if (connectTarget.isNotEmpty)
+                        NeoIconButton(
+                          tooltip: '复制局域网地址',
+                          icon: Icons.copy_rounded,
+                          size: 26,
+                          backgroundColor: isDark
+                              ? const Color(0xFF1F2532)
+                              : NeoGlassColors.wellTop,
+                          onPressed: () => _copyText(connectTarget, '局域网地址'),
+                        ),
+                      const SizedBox(width: 4),
+                      NeoIconButton(
+                        tooltip: '刷新 IP',
+                        icon: Icons.refresh_rounded,
+                        size: 26,
+                        backgroundColor: isDark
+                            ? const Color(0xFF1F2532)
+                            : NeoGlassColors.wellTop,
+                        onPressed: _refreshAddresses,
+                      ),
+                      if (widget.svcStopped) ...[
+                        const SizedBox(width: 8),
+                        NeoGlassButton(
+                          label: '启动服务',
+                          compact: true,
+                          onPressed: () => start_service(true),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          statusSubtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.5, color: muted),
+                        ),
+                      ),
+                      if (_addresses.length > 1) ...[
+                        const SizedBox(width: 8),
+                        ..._addresses.skip(1).take(2).map((item) {
+                          final addr = LanHostNetworkHelper.formatConnectTarget(
+                              item.ip, _directPort);
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: Tooltip(
+                              message: '点击复制备用 IP (${item.interfaceName})',
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(6),
+                                onTap: () => _copyText(addr, '备用 IP'),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 1.5),
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? const Color(0xFF1F2532)
+                                        : NeoGlassColors.wellTop,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    addr,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontFamily: 'monospace',
+                                      color: muted,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
+                    ],
+                  ),
+                ],
+              );
+
+              final togglePills = Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  _buildCompactTogglePill(
+                    context: context,
+                    label: '远程控制',
+                    tooltip: 'TCP $_directPort · 允许局域网设备远程控制此电脑',
+                    activeColor: NeoGlassColors.accent,
+                    value: _directEnabled,
+                    onChanged: isOptionFixed(kOptionDirectServer)
+                        ? null
+                        : _toggleDirectServer,
+                  ),
+                  _buildCompactTogglePill(
+                    context: context,
+                    label: '自动发现',
+                    tooltip: 'UDP $kLanDefaultDiscoveryPort · 允许手机与其他电脑自动发现本机',
+                    activeColor: const Color(0xFF0EA5A4),
+                    value: _lanDiscoveryEnabled,
+                    onChanged: isOptionFixed(kOptionEnableLanDiscovery)
+                        ? null
+                        : _toggleLanDiscovery,
+                  ),
+                  _buildCompactTogglePill(
+                    context: context,
+                    label: '仅局域网',
+                    tooltip: '拦截公网 IPv4/IPv6，仅放行私网与虚拟局域网',
+                    activeColor: const Color(0xFF5B67F1),
+                    value: _lanWhitelistEnabled,
+                    onChanged:
+                        isOptionFixed('whitelist') ? null : _toggleLanWhitelist,
+                  ),
+                ],
+              );
+
+              if (narrow) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    identityBlock,
+                    const SizedBox(height: 8),
+                    togglePills,
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(child: identityBlock),
+                  const SizedBox(width: 10),
+                  togglePills,
+                ],
+              );
+            },
+          ),
+        ),
+        if (widget.helpCard != null) ...[
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: widget.helpCard!,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildCompactTogglePill({
+    required BuildContext context,
+    required String label,
+    required String tooltip,
+    required Color activeColor,
+    required bool value,
+    required ValueChanged<bool>? onChanged,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final disabled = onChanged == null;
+    final bg = value
+        ? activeColor.withOpacity(isDark ? 0.22 : 0.11)
+        : (isDark ? const Color(0xFF1F2532) : NeoGlassColors.wellTop);
+    final fg = value ? activeColor : NeoGlassColors.mutedText(context);
+
+    return Tooltip(
+      message: tooltip,
+      child: MouseRegion(
+        cursor: disabled ? SystemMouseCursors.basic : SystemMouseCursors.click,
+        child: NeoPressScale(
+          enabled: !disabled,
+          pressedScale: 0.95,
+          child: Opacity(
+            opacity: disabled ? 0.45 : 1.0,
+            child: Material(
+              color: bg,
+              borderRadius: BorderRadius.circular(10),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: disabled ? null : () => onChanged(!value),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: fg,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: fg,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
