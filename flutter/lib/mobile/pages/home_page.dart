@@ -192,9 +192,23 @@ class _NeoGlassBottomNav extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        IconTheme(
-                          data: IconThemeData(size: 22, color: fg),
-                          child: page.icon,
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          curve: Curves.easeOutCubic,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 3.5),
+                          decoration: BoxDecoration(
+                            color: active
+                                ? (isDark
+                                    ? NeoGlassColors.accent.withOpacity(0.20)
+                                    : NeoGlassColors.accentSoft)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: IconTheme(
+                            data: IconThemeData(size: 21, color: fg),
+                            child: page.icon,
+                          ),
                         ),
                         const SizedBox(height: 3),
                         Text(

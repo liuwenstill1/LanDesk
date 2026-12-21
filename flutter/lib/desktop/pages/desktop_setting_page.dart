@@ -35,9 +35,7 @@ const double _kCardLeftMargin = 15;
 const double _kContentHMargin = 15;
 const double _kContentHSubMargin = _kContentHMargin + 33;
 const double _kCheckBoxLeftMargin = 10;
-const double _kRadioLeftMargin = 10;
 const double _kListViewBottomMargin = 15;
-const double _kTitleFontSize = 20;
 const double _kContentFontSize = 15;
 const Color _accentColor = MyTheme.accent;
 const String _kSettingPageControllerTag = 'settingPageController';
@@ -274,7 +272,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
           children: <Widget>[
             Container(
               width: _kTabWidth,
-              color: NeoGlassColors.glassSurface(context, opacity: 0.56),
+              color: Colors.transparent,
               child: Column(
                 children: [
                   _header(context),
@@ -287,13 +285,10 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
               color: NeoGlassColors.glassHairline(context),
             ),
             Expanded(
-              child: Container(
-                color: NeoGlassColors.glassSurface(context, opacity: 0.34),
-                child: PageView(
-                  controller: controller,
-                  physics: const NeverScrollableScrollPhysics(),
-                  children: _children(),
-                ),
+              child: PageView(
+                controller: controller,
+                physics: const NeverScrollableScrollPhysics(),
+                children: _children(),
               ),
             )
           ],
@@ -306,10 +301,11 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
     final settingsText = Text(
       translate('Settings'),
       textAlign: TextAlign.left,
-      style: const TextStyle(
-        color: _accentColor,
-        fontSize: _kTitleFontSize,
-        fontWeight: FontWeight.w400,
+      style: TextStyle(
+        color: NeoGlassColors.primaryText(context),
+        fontSize: 21,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
       ),
     );
     return Row(
@@ -321,21 +317,12 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
                 Navigator.pop(context);
               }
             },
-            icon: Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back_rounded),
           ).marginOnly(left: 5),
-        if (isWeb)
-          SizedBox(
-            height: 62,
-            child: Align(
-              alignment: Alignment.center,
-              child: settingsText,
-            ),
-          ).marginOnly(left: 20),
-        if (!isWeb)
-          SizedBox(
-            height: 62,
-            child: settingsText,
-          ).marginOnly(left: 20, top: 10),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
+          child: settingsText,
+        ),
         const Spacer(),
       ],
     );
@@ -345,46 +332,70 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
     final scrollController = ScrollController();
     return ListView(
       controller: scrollController,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       children: tabs.map((tab) => _listItem(tab: tab)).toList(),
     );
   }
 
   Widget _listItem({required _TabInfo tab}) {
     return Obx(() {
-      bool selected = tab.key == selectedTab.value;
-      return SizedBox(
-        width: _kTabWidth,
-        height: _kTabHeight,
-        child: InkWell(
-          onTap: () {
-            if (selectedTab.value != tab.key) {
-              int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
-              if (index == -1) {
-                return;
+      final selected = tab.key == selectedTab.value;
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final bg = selected
+          ? (isDark
+              ? NeoGlassColors.accent.withOpacity(0.18)
+              : NeoGlassColors.accentSoft)
+          : Colors.transparent;
+      final fg = selected
+          ? NeoGlassColors.accent
+          : NeoGlassColors.secondaryText(context);
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Material(
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              if (selectedTab.value != tab.key) {
+                int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
+                if (index == -1) {
+                  return;
+                }
+                controller.jumpToPage(index);
               }
-              controller.jumpToPage(index);
-            }
-            selectedTab.value = tab.key;
-          },
-          child: Row(children: [
-            Container(
-              width: 4,
-              height: _kTabHeight * 0.7,
-              color: selected ? _accentColor : null,
+              selectedTab.value = tab.key;
+            },
+            child: SizedBox(
+              height: _kTabHeight,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(children: [
+                  Icon(
+                    selected ? tab.selected : tab.unselected,
+                    color: fg,
+                    size: 19,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      translate(tab.label),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: selected
+                            ? NeoGlassColors.accent
+                            : NeoGlassColors.primaryText(context),
+                        fontWeight:
+                            selected ? FontWeight.w600 : FontWeight.w500,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ]),
+              ),
             ),
-            Icon(
-              selected ? tab.selected : tab.unselected,
-              color: selected ? _accentColor : null,
-              size: 20,
-            ).marginOnly(left: 13, right: 10),
-            Text(
-              translate(tab.label),
-              style: TextStyle(
-                  color: selected ? _accentColor : null,
-                  fontWeight: FontWeight.w400,
-                  fontSize: _kContentFontSize),
-            ),
-          ]),
+          ),
         ),
       );
     });
@@ -2682,23 +2693,23 @@ class _AboutState extends State<_About> {
                 const SizedBox(height: 16),
                 Container(
                   decoration: BoxDecoration(
-                    gradient: NeoGlassColors.accentGradient,
-                    borderRadius: BorderRadius.circular(12),
+                    color: NeoGlassColors.accentSoft,
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   padding:
                       const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
                   child: Row(
                     children: [
                       const Icon(Icons.verified_user_outlined,
-                          size: 18, color: Colors.white),
+                          size: 18, color: NeoGlassColors.accent),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           '基于开源 RustDesk 核心精简定制 · $license',
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: NeoGlassColors.accent,
                             fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -2723,35 +2734,48 @@ Widget _Card(
     {required String title,
     required List<Widget> children,
     List<Widget>? title_suffix}) {
-  return Row(
-    children: [
-      Flexible(
-        child: SizedBox(
-          width: _kCardFixedWidth,
-          child: Card(
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                        child: Text(
-                      translate(title),
-                      textAlign: TextAlign.start,
-                      style: const TextStyle(
-                        fontSize: _kTitleFontSize,
-                      ),
-                    )),
-                    ...?title_suffix
-                  ],
-                ).marginOnly(left: _kContentHMargin, top: 10, bottom: 10),
-                ...children
-                    .map((e) => e.marginOnly(top: 4, right: _kContentHMargin)),
-              ],
-            ).marginOnly(bottom: 10),
-          ).marginOnly(left: _kCardLeftMargin, top: 15),
+  return Builder(
+    builder: (context) => Row(
+      children: [
+        Flexible(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: _kCardFixedWidth + 40),
+            margin: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            child: NeoGlassCard(
+              borderRadius: 18,
+              padding: const EdgeInsets.fromLTRB(6, 14, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 4, 10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            translate(title),
+                            textAlign: TextAlign.start,
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.2,
+                              color: NeoGlassColors.primaryText(context),
+                            ),
+                          ),
+                        ),
+                        ...?title_suffix,
+                      ],
+                    ),
+                  ),
+                  ...children
+                      .map((e) => e.marginOnly(top: 4, right: 4)),
+                ],
+              ),
+            ),
+          ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }
 
@@ -2801,44 +2825,63 @@ Widget _OptionCheckBox(
     enabled = false;
   }
 
-  return GestureDetector(
-    child: Obx(
-      () => Row(
-        children: [
-          Checkbox(
-                  value: ref.value,
-                  onChanged: enabled && !isOptFixed ? onChanged : null)
-              .marginOnly(right: 5),
-          Offstage(
-            offstage: !ref.value || checkedIcon == null,
-            child: checkedIcon?.marginOnly(right: 5),
-          ),
-          // Without `trailing`, keep the original Expanded(Text) layout.
-          if (trailing == null)
-            Expanded(
-                child: Text(
-              translate(label),
-              style: TextStyle(color: disabledTextColor(context, enabled)),
-            ))
-          else ...[
-            Flexible(
-              child: Text(
-                translate(label),
-                style: TextStyle(color: disabledTextColor(context, enabled)),
+  return Material(
+    color: Colors.transparent,
+    borderRadius: BorderRadius.circular(10),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: enabled && !isOptFixed
+          ? () {
+              onChanged(!ref.value);
+            }
+          : null,
+      child: Obx(
+        () => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          child: Row(
+            children: [
+              Checkbox(
+                value: ref.value,
+                activeColor: NeoGlassColors.accent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                onChanged: enabled && !isOptFixed ? onChanged : null,
+              ).marginOnly(right: 4),
+              Offstage(
+                offstage: !ref.value || checkedIcon == null,
+                child: checkedIcon?.marginOnly(right: 5),
               ),
-            ),
-            trailing,
-            const Spacer(),
-          ],
-        ],
+              // Without `trailing`, keep the original Expanded(Text) layout.
+              if (trailing == null)
+                Expanded(
+                  child: Text(
+                    translate(label),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: disabledTextColor(context, enabled),
+                    ),
+                  ),
+                )
+              else ...[
+                Flexible(
+                  child: Text(
+                    translate(label),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: disabledTextColor(context, enabled),
+                    ),
+                  ),
+                ),
+                trailing,
+                const Spacer(),
+              ],
+            ],
+          ),
+        ),
       ),
-    ).marginOnly(left: _kCheckBoxLeftMargin),
-    onTap: enabled && !isOptFixed
-        ? () {
-            onChanged(!ref.value);
-          }
-        : null,
-  );
+    ),
+  ).marginOnly(left: 4);
 }
 
 // ignore: non_constant_identifier_names
@@ -2855,22 +2898,37 @@ Widget _Radio<T>(BuildContext context,
           }
         }
       : null;
-  return GestureDetector(
-    child: Row(
-      children: [
-        Radio<T>(value: value, groupValue: groupValue, onChanged: onChange2),
-        Expanded(
-          child: Text(translate(label),
-                  overflow: autoNewLine ? null : TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: _kContentFontSize,
-                      color: disabledTextColor(context, onChange2 != null)))
-              .marginOnly(left: 5),
+  return Material(
+    color: Colors.transparent,
+    borderRadius: BorderRadius.circular(10),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onChange2 != null ? () => onChange2(value) : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        child: Row(
+          children: [
+            Radio<T>(
+              value: value,
+              groupValue: groupValue,
+              activeColor: NeoGlassColors.accent,
+              onChanged: onChange2,
+            ),
+            Expanded(
+              child: Text(
+                translate(label),
+                overflow: autoNewLine ? null : TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: disabledTextColor(context, onChange2 != null),
+                ),
+              ).marginOnly(left: 4),
+            ),
+          ],
         ),
-      ],
-    ).marginOnly(left: _kRadioLeftMargin),
-    onTap: () => onChange2?.call(value),
-  );
+      ),
+    ),
+  ).marginOnly(left: 4);
 }
 
 class WaylandCard extends StatefulWidget {
@@ -3048,22 +3106,33 @@ class _WaylandCardState extends State<WaylandCard> {
 // ignore: non_constant_identifier_names
 Widget _Button(String label, Function() onPressed,
     {bool enabled = true, String? tip, ButtonStyle? style}) {
+  final isDanger = label == 'Stop';
+  final defaultStyle = ElevatedButton.styleFrom(
+    elevation: 0,
+    shadowColor: Colors.transparent,
+    backgroundColor:
+        isDanger ? NeoGlassColors.dangerBg : NeoGlassColors.accent,
+    foregroundColor: isDanger ? NeoGlassColors.danger : Colors.white,
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(11),
+    ),
+    textStyle: const TextStyle(
+      fontSize: 13.5,
+      fontWeight: FontWeight.w600,
+    ),
+  );
   var button = ElevatedButton(
     onPressed: enabled ? onPressed : null,
-    child: Text(
-      translate(label),
-    ).marginSymmetric(horizontal: 15),
-    style: style,
+    style: style ?? defaultStyle,
+    child: Text(translate(label)),
   );
-  StatefulWidget child;
-  if (tip == null) {
-    child = button;
-  } else {
-    child = Tooltip(message: translate(tip), child: button);
-  }
+  Widget child = tip == null
+      ? button
+      : Tooltip(message: translate(tip), child: button);
   return Row(children: [
     child,
-  ]).marginOnly(left: _kContentHMargin);
+  ]).marginOnly(left: 14);
 }
 
 // ignore: non_constant_identifier_names
@@ -3072,9 +3141,21 @@ Widget _SubButton(String label, Function() onPressed, [bool enabled = true]) {
     children: [
       ElevatedButton(
         onPressed: enabled ? onPressed : null,
-        child: Text(
-          translate(label),
-        ).marginSymmetric(horizontal: 15),
+        style: ElevatedButton.styleFrom(
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          backgroundColor: NeoGlassColors.wellTop,
+          foregroundColor: NeoGlassColors.inkPrimary,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        child: Text(translate(label)),
       ),
     ],
   ).marginOnly(left: _kContentHSubMargin);

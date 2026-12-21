@@ -184,31 +184,15 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
         children: [
           Row(
             children: [
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  color: statusColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                statusText,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: statusColor,
-                ),
+              NeoGlassBadge(
+                label: statusText,
+                color: statusColor,
+                showDot: true,
               ),
               const Spacer(),
-              Text(
-                '即点即连',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: NeoGlassColors.success,
-                ),
+              const NeoGlassBadge(
+                label: '即点即连',
+                color: NeoGlassColors.success,
               ),
             ],
           ),
@@ -235,6 +219,9 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
                 tooltip: '刷新 IP',
                 icon: Icons.refresh_rounded,
                 size: 34,
+                backgroundColor: Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFF1F2532)
+                    : NeoGlassColors.wellTop,
                 onPressed: _refreshAddresses,
               ),
             ],
@@ -359,6 +346,8 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
         children: [
           _buildSwitchRow(
             context: context,
+            icon: Icons.screen_share_rounded,
+            iconColor: NeoGlassColors.accent,
             title: '屏幕画面共享',
             subtitle: '授权系统录屏后，电脑或其他手机可查看本机画面',
             value: serverModel.mediaOk,
@@ -367,6 +356,8 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
           Divider(height: 1, color: NeoGlassColors.glassHairline(context)),
           _buildSwitchRow(
             context: context,
+            icon: Icons.touch_app_rounded,
+            iconColor: const Color(0xFF6366F1),
             title: '远程触控输入',
             subtitle: '开启无障碍服务以允许远端点击、滑动与输入',
             value: serverModel.inputOk,
@@ -375,6 +366,8 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
           Divider(height: 1, color: NeoGlassColors.glassHairline(context)),
           _buildSwitchRow(
             context: context,
+            icon: Icons.folder_open_rounded,
+            iconColor: const Color(0xFFF59E0B),
             title: '文件传输',
             subtitle: '允许局域网设备与本机互传文件',
             value: serverModel.fileOk,
@@ -384,6 +377,8 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
             Divider(height: 1, color: NeoGlassColors.glassHairline(context)),
             _buildSwitchRow(
               context: context,
+              icon: Icons.graphic_eq_rounded,
+              iconColor: const Color(0xFF10B981),
               title: '音频采集',
               subtitle: '将手机系统声音同步到主控端',
               value: serverModel.audioOk,
@@ -393,6 +388,8 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
           Divider(height: 1, color: NeoGlassColors.glassHairline(context)),
           _buildSwitchRow(
             context: context,
+            icon: Icons.content_paste_rounded,
+            iconColor: const Color(0xFF0EA5A4),
             title: '剪贴板同步',
             subtitle: '在手机与主控端之间同步复制内容',
             value: serverModel.clipboardOk,
@@ -410,6 +407,8 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
         children: [
           _buildSwitchRow(
             context: context,
+            icon: Icons.wifi_tethering_rounded,
+            iconColor: NeoGlassColors.accent,
             title: '允许局域网直连',
             subtitle: 'TCP $_directPort · 纯本地局域网直连，不走公网',
             value: _directEnabled,
@@ -420,6 +419,8 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
           Divider(height: 1, color: NeoGlassColors.glassHairline(context)),
           _buildSwitchRow(
             context: context,
+            icon: Icons.radar_rounded,
+            iconColor: const Color(0xFF0EA5A4),
             title: '局域网自动发现',
             subtitle: 'UDP $kLanDefaultDiscoveryPort · 让局域网内其他设备自动扫描到本机',
             value: _lanDiscoveryEnabled,
@@ -434,6 +435,8 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
 
   Widget _buildSwitchRow({
     required BuildContext context,
+    required IconData icon,
+    required Color iconColor,
     required String title,
     required String subtitle,
     required bool value,
@@ -442,9 +445,11 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
     final ink = NeoGlassColors.primaryText(context);
     final muted = NeoGlassColors.mutedText(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
+          NeoIconBadge(icon: icon, color: iconColor, size: 34),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,13 +470,10 @@ class _LanMobileHostPageState extends State<LanMobileHostPage>
               ],
             ),
           ),
-          Transform.scale(
-            scale: 0.88,
-            child: Switch(
-              value: value,
-              activeColor: NeoGlassColors.accent,
-              onChanged: onChanged,
-            ),
+          const SizedBox(width: 10),
+          NeoSwitch(
+            value: value,
+            onChanged: onChanged,
           ),
         ],
       ),

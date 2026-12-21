@@ -91,7 +91,8 @@ class NeoGlassBackground extends StatelessWidget {
   }
 }
 
-/// Pure white card separated from the light-grey canvas without borders or shadows.
+/// Pure white card separated from the light-grey canvas with a whisper-soft edge
+/// and subtle diffuse elevation.
 class NeoGlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -133,9 +134,21 @@ class NeoGlassCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: base,
         borderRadius: radius,
-        border: isDark
-            ? Border.all(color: NeoGlassColors.glassBorder(context))
-            : null,
+        border: Border.all(
+          color: isDark
+              ? NeoGlassColors.glassBorder(context)
+              : const Color(0x0B000000),
+          width: 0.75,
+        ),
+        boxShadow: isDark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x08000000),
+                  blurRadius: 12,
+                  offset: Offset(0, 2),
+                ),
+              ],
       ),
       child: ClipRRect(borderRadius: radius, child: content),
     );
@@ -354,13 +367,14 @@ class _NeoPressScaleState extends State<NeoPressScale> {
   }
 }
 
-/// Square icon button with a hairline border, for headers and copy/refresh.
+/// Square icon button with subtle surface elevation, for headers and actions.
 class NeoIconButton extends StatelessWidget {
   final IconData icon;
   final String? tooltip;
   final VoidCallback? onPressed;
   final double size;
   final Color? iconColor;
+  final Color? backgroundColor;
 
   const NeoIconButton({
     Key? key,
@@ -369,15 +383,24 @@ class NeoIconButton extends StatelessWidget {
     this.onPressed,
     this.size = 38,
     this.iconColor,
+    this.backgroundColor,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     final isDark = NeoGlassColors._dark(context);
     final radius = BorderRadius.circular(12);
+    final bg = backgroundColor ??
+        (isDark ? const Color(0xFF1B2130) : Colors.white);
+    final showHairline = !isDark && backgroundColor == null;
     final btn = Material(
-      color: isDark ? const Color(0xFF1B2130) : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: radius),
+      color: bg,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: showHairline
+            ? const BorderSide(color: Color(0x0F000000), width: 0.75)
+            : BorderSide.none,
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,
@@ -401,6 +424,179 @@ class NeoIconButton extends StatelessWidget {
       return Tooltip(message: tooltip!, child: styled);
     }
     return styled;
+  }
+}
+
+/// Smooth Apple/HyperOS-style capsule toggle switch replacing legacy Material 2 Switch.
+class NeoSwitch extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  const NeoSwitch({
+    Key? key,
+    required this.value,
+    required this.onChanged,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = NeoGlassColors._dark(context);
+    final disabled = onChanged == null;
+    final trackColor = value
+        ? NeoGlassColors.accent
+        : (isDark ? const Color(0xFF2B3242) : const Color(0xFFDFE2E8));
+
+    return Semantics(
+      toggled: value,
+      enabled: !disabled,
+      child: MouseRegion(
+        cursor: disabled ? SystemMouseCursors.basic : SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: disabled ? null : () => onChanged!(!value),
+          child: Opacity(
+            opacity: disabled ? 0.45 : 1.0,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                width: 44,
+                height: 26,
+                padding: const EdgeInsets.all(2.5),
+                decoration: BoxDecoration(
+                  color: trackColor,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: AnimatedAlign(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  alignment:
+                      value ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    width: 21,
+                    height: 21,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Color(0x24000000),
+                          blurRadius: 4,
+                          offset: Offset(0, 1.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Soft-tinted square icon tile for settings, permissions, and control rows.
+class NeoIconBadge extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final double size;
+
+  const NeoIconBadge({
+    Key? key,
+    required this.icon,
+    required this.color,
+    this.size = 34,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = NeoGlassColors._dark(context);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: color.withOpacity(isDark ? 0.18 : 0.10),
+        borderRadius: BorderRadius.circular(size * 0.30),
+      ),
+      child: Icon(icon, size: size * 0.52, color: color),
+    );
+  }
+}
+
+/// HyperOS / Apple-style segmented capsule tab bar for mode switching.
+class NeoSegmentedTabs extends StatelessWidget {
+  final List<String> labels;
+  final int selectedIndex;
+  final ValueChanged<int> onChanged;
+
+  const NeoSegmentedTabs({
+    Key? key,
+    required this.labels,
+    required this.selectedIndex,
+    required this.onChanged,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = NeoGlassColors._dark(context);
+    final trackColor =
+        isDark ? const Color(0xFF1A202D) : const Color(0xFFE9EBF0);
+    final activePill = isDark ? const Color(0xFF283144) : Colors.white;
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: trackColor,
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(labels.length, (index) {
+          final active = index == selectedIndex;
+          return MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                if (!active) onChanged(index);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 15, vertical: 6.5),
+                decoration: BoxDecoration(
+                  color: active ? activePill : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: active && !isDark
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x14000000),
+                            blurRadius: 6,
+                            offset: Offset(0, 1.5),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Text(
+                  labels[index],
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                    color: active
+                        ? NeoGlassColors.primaryText(context)
+                        : NeoGlassColors.secondaryText(context),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
   }
 }
 
@@ -654,7 +850,7 @@ class _NeoSheetActionButton extends StatelessWidget {
 }
 
 /// Hardware silhouette rendered purely with [CustomPaint] for v9 device cards.
-enum NeoDeviceArtKind { monitor, laptop, miniPc }
+enum NeoDeviceArtKind { monitor, laptop, miniPc, phone }
 
 class NeoDeviceArt extends StatelessWidget {
   final NeoDeviceArtKind kind;
@@ -699,6 +895,9 @@ class _NeoDeviceArtPainter extends CustomPainter {
         break;
       case NeoDeviceArtKind.miniPc:
         _paintMiniPc(canvas, size);
+        break;
+      case NeoDeviceArtKind.phone:
+        _paintPhone(canvas, size);
         break;
     }
   }
@@ -874,6 +1073,63 @@ class _NeoDeviceArtPainter extends CustomPainter {
     }
   }
 
+  void _paintPhone(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final phoneH = h * 0.94;
+    final phoneW = phoneH * 0.56;
+    final left = (w - phoneW) / 2;
+    final top = (h - phoneH) / 2;
+    final outer = RRect.fromRectAndRadius(
+      Rect.fromLTWH(left, top, phoneW, phoneH),
+      Radius.circular(phoneW * 0.22),
+    );
+    canvas.drawRRect(outer, Paint()..color = const Color(0xFF1A1C22));
+
+    final inset = (phoneW * 0.08).clamp(1.6, 3.4);
+    final innerRect = Rect.fromLTWH(
+      left + inset,
+      top + inset,
+      phoneW - inset * 2,
+      phoneH - inset * 2,
+    );
+    final screenPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: offline
+            ? const [Color(0xFFDADDE2), Color(0xFFC2C6CE)]
+            : const [Color(0xFF81D4FA), Color(0xFF5B86FF)],
+      ).createShader(innerRect);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(innerRect, Radius.circular(phoneW * 0.16)),
+      screenPaint,
+    );
+
+    if (!offline) {
+      // Camera punch-hole dot
+      canvas.drawCircle(
+        Offset(left + phoneW / 2, innerRect.top + phoneH * 0.08),
+        (phoneW * 0.055).clamp(1.2, 2.2),
+        Paint()..color = const Color(0xFF1A1C22).withOpacity(0.75),
+      );
+      // Home gesture bar
+      final barW = phoneW * 0.36;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            left + (phoneW - barW) / 2,
+            innerRect.bottom - phoneH * 0.08,
+            barW,
+            (phoneH * 0.035).clamp(1.4, 2.4),
+          ),
+          const Radius.circular(2),
+        ),
+        Paint()..color = Colors.white.withOpacity(0.85),
+      );
+    }
+  }
+
   @override
   bool shouldRepaint(covariant _NeoDeviceArtPainter oldDelegate) =>
       oldDelegate.kind != kind || oldDelegate.offline != offline;
@@ -881,7 +1137,7 @@ class _NeoDeviceArtPainter extends CustomPainter {
 
 /// HyperOS / Mi-Home style device grid card: name & status top-left, IP
 /// bottom-left, hardware silhouette top-right, circular action button bottom-right.
-class NeoDeviceCard extends StatelessWidget {
+class NeoDeviceCard extends StatefulWidget {
   final String name;
   final String statusLabel;
   final Color statusColor;
@@ -893,10 +1149,12 @@ class NeoDeviceCard extends StatelessWidget {
   final VoidCallback? onLongPress;
   final VoidCallback? onActionTap;
   final IconData actionIcon;
+  final String? actionTooltip;
   final bool actionPrimary;
   final VoidCallback? onSecondaryActionTap;
   final IconData? secondaryActionIcon;
   final String? secondaryActionTooltip;
+  final bool compactActions;
 
   const NeoDeviceCard({
     Key? key,
@@ -911,13 +1169,15 @@ class NeoDeviceCard extends StatelessWidget {
     this.onLongPress,
     this.onActionTap,
     this.actionIcon = Icons.arrow_forward_rounded,
+    this.actionTooltip,
     this.actionPrimary = true,
     this.onSecondaryActionTap,
     this.secondaryActionIcon,
     this.secondaryActionTooltip,
+    this.compactActions = false,
   }) : super(key: key);
 
-  static String _formatCardName(String raw) {
+  static String formatDisplayName(String raw) {
     final trimmed = raw.trim();
     if (trimmed.length > 6 && trimmed.toLowerCase().endsWith('.local')) {
       return trimmed.substring(0, trimmed.length - 6);
@@ -926,168 +1186,224 @@ class NeoDeviceCard extends StatelessWidget {
   }
 
   @override
+  State<NeoDeviceCard> createState() => _NeoDeviceCardState();
+}
+
+class _NeoDeviceCardState extends State<NeoDeviceCard> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
     final isDark = NeoGlassColors._dark(context);
     final radius = BorderRadius.circular(NeoGlassColors.radiusCard);
     final bg = isDark ? NeoGlassColors._darkSurface : Colors.white;
-    final actionBg = actionPrimary
+    final actionBg = widget.actionPrimary
         ? NeoGlassColors.accent
         : (isDark ? const Color(0xFF1F2532) : NeoGlassColors.wellTop);
-    final actionFg =
-        actionPrimary ? Colors.white : NeoGlassColors.secondaryText(context);
+    final actionFg = widget.actionPrimary
+        ? Colors.white
+        : NeoGlassColors.secondaryText(context);
+    final hasSecondary = widget.onSecondaryActionTap != null &&
+        widget.secondaryActionIcon != null;
+    final primarySize = widget.compactActions ? 34.0 : 36.0;
+    final secondarySize = widget.compactActions ? 32.0 : 36.0;
+    final secondaryRight = primarySize + 8.0;
+    final footerRight =
+        hasSecondary ? secondaryRight + secondarySize + 8.0 : primarySize + 10.0;
 
-    return NeoPressScale(
-      enabled: onTap != null,
-      pressedScale: 0.98,
+    Widget primaryBtn = NeoPressScale(
+      enabled: widget.onActionTap != null,
+      pressedScale: 0.90,
       child: Material(
-        color: bg,
-        borderRadius: radius,
+        color: actionBg,
+        shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: onTap,
-          onLongPress: onLongPress,
+          onTap: widget.onActionTap,
           child: SizedBox(
-            height: 132,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    child: NeoDeviceArt(
-                      kind: artKind,
-                      offline: offline,
-                      width: 60,
+            width: primarySize,
+            height: primarySize,
+            child: Icon(widget.actionIcon,
+                size: widget.compactActions ? 17 : 18, color: actionFg),
+          ),
+        ),
+      ),
+    );
+    if (widget.actionTooltip != null && widget.actionTooltip!.isNotEmpty) {
+      primaryBtn = Tooltip(message: widget.actionTooltip!, child: primaryBtn);
+    }
+
+    return MouseRegion(
+      cursor: widget.onTap != null
+          ? SystemMouseCursors.click
+          : SystemMouseCursors.basic,
+      onEnter: (_) {
+        if (!_hovered) setState(() => _hovered = true);
+      },
+      onExit: (_) {
+        if (_hovered) setState(() => _hovered = false);
+      },
+      child: NeoPressScale(
+        enabled: widget.onTap != null,
+        pressedScale: 0.98,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: radius,
+            border: Border.all(
+              color: _hovered
+                  ? NeoGlassColors.accent.withOpacity(0.32)
+                  : (isDark
+                      ? NeoGlassColors.glassBorder(context)
+                      : const Color(0x0B000000)),
+              width: _hovered ? 1.0 : 0.75,
+            ),
+            boxShadow: isDark
+                ? null
+                : [
+                    BoxShadow(
+                      color: _hovered
+                          ? const Color(0x12000000)
+                          : const Color(0x08000000),
+                      blurRadius: _hovered ? 16 : 10,
+                      offset: Offset(0, _hovered ? 4 : 2),
                     ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    right: 66,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Tooltip(
-                          message: name,
-                          child: Text(
-                            _formatCardName(name),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              height: 1.25,
-                              color: offline
-                                  ? NeoGlassColors.secondaryText(context)
-                                  : NeoGlassColors.primaryText(context),
-                            ),
-                          ),
+                  ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: radius,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: widget.onTap,
+              onLongPress: widget.onLongPress,
+              child: SizedBox(
+                height: 132,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        right: 0,
+                        top: 0,
+                        child: NeoDeviceArt(
+                          kind: widget.artKind,
+                          offline: widget.offline,
+                          width: 60,
                         ),
-                        const SizedBox(height: 4),
-                        Row(
+                      ),
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        right: 66,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (showStatusDot) ...[
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  color: statusColor,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 5),
-                            ],
-                            Flexible(
+                            Tooltip(
+                              message: widget.name,
                               child: Text(
-                                statusLabel,
+                                NeoDeviceCard.formatDisplayName(widget.name),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                  color: statusColor,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.25,
+                                  color: widget.offline
+                                      ? NeoGlassColors.secondaryText(context)
+                                      : NeoGlassColors.primaryText(context),
                                 ),
                               ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (widget.showStatusDot) ...[
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: widget.statusColor,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                ],
+                                Flexible(
+                                  child: Text(
+                                    widget.statusLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: widget.statusColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    bottom: 2,
-                    right: (onSecondaryActionTap != null &&
-                            secondaryActionIcon != null)
-                        ? 86
-                        : 46,
-                    child: Text(
-                      footerText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: NeoGlassColors.mutedText(context),
                       ),
-                    ),
-                  ),
-                  if (onSecondaryActionTap != null &&
-                      secondaryActionIcon != null)
-                    Positioned(
-                      right: 46,
-                      bottom: 2,
-                      child: Tooltip(
-                        message: secondaryActionTooltip ?? '',
-                        child: NeoPressScale(
-                          enabled: true,
-                          pressedScale: 0.90,
-                          child: Material(
-                            color: isDark
-                                ? const Color(0xFF1F2532)
-                                : NeoGlassColors.wellTop,
-                            shape: const CircleBorder(),
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              onTap: onSecondaryActionTap,
-                              child: SizedBox(
-                                width: 34,
-                                height: 34,
-                                child: Icon(
-                                  secondaryActionIcon,
-                                  size: 17,
-                                  color: NeoGlassColors.secondaryText(context),
+                      Positioned(
+                        left: 0,
+                        bottom: 4,
+                        right: footerRight,
+                        child: Text(
+                          widget.footerText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: NeoGlassColors.mutedText(context),
+                          ),
+                        ),
+                      ),
+                      if (hasSecondary)
+                        Positioned(
+                          right: secondaryRight,
+                          bottom: (primarySize - secondarySize) / 2,
+                          child: Tooltip(
+                            message: widget.secondaryActionTooltip ?? '',
+                            child: NeoPressScale(
+                              enabled: true,
+                              pressedScale: 0.90,
+                              child: Material(
+                                color: isDark
+                                    ? const Color(0xFF1F2532)
+                                    : NeoGlassColors.wellTop,
+                                shape: const CircleBorder(),
+                                clipBehavior: Clip.antiAlias,
+                                child: InkWell(
+                                  onTap: widget.onSecondaryActionTap,
+                                  child: SizedBox(
+                                    width: secondarySize,
+                                    height: secondarySize,
+                                    child: Icon(
+                                      widget.secondaryActionIcon,
+                                      size: widget.compactActions ? 16 : 17,
+                                      color:
+                                          NeoGlassColors.secondaryText(context),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: primaryBtn,
                       ),
-                    ),
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: NeoPressScale(
-                      enabled: onActionTap != null,
-                      pressedScale: 0.90,
-                      child: Material(
-                        color: actionBg,
-                        shape: const CircleBorder(),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: onActionTap,
-                          child: SizedBox(
-                            width: 38,
-                            height: 38,
-                            child: Icon(actionIcon, size: 19, color: actionFg),
-                          ),
-                        ),
-                      ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -1097,7 +1413,7 @@ class NeoDeviceCard extends StatelessWidget {
   }
 }
 
-/// HyperOS text tab label that scales up and turns bold when selected.
+/// HyperOS text tab label that turns bold with a crisp blue indicator pill.
 class NeoTabText extends StatelessWidget {
   final String label;
   final bool selected;
@@ -1112,22 +1428,41 @@ class NeoTabText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-        child: AnimatedDefaultTextStyle(
-          duration: const Duration(milliseconds: 160),
-          curve: Curves.easeOutCubic,
-          style: TextStyle(
-            fontSize: selected ? 18 : 15,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected
-                ? NeoGlassColors.primaryText(context)
-                : NeoGlassColors.mutedText(context),
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 160),
+                curve: Curves.easeOutCubic,
+                style: TextStyle(
+                  fontSize: selected ? 17.5 : 14.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected
+                      ? NeoGlassColors.primaryText(context)
+                      : NeoGlassColors.mutedText(context),
+                ),
+                child: Text(label),
+              ),
+              const SizedBox(height: 3),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                width: selected ? 18 : 0,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: selected ? NeoGlassColors.accent : Colors.transparent,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ],
           ),
-          child: Text(label),
         ),
       ),
     );

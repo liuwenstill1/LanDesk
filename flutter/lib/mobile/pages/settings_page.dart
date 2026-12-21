@@ -107,6 +107,7 @@ class _SettingsState extends State<SettingsPage> {
                 icon: isLight
                     ? Icons.light_mode_rounded
                     : Icons.dark_mode_rounded,
+                iconColor: const Color(0xFFF59E0B),
                 title: translate(isLight ? 'Light Theme' : 'Dark Theme'),
                 subtitle: MyTheme.getThemeModePreference() == ThemeMode.system
                     ? '跟随系统'
@@ -118,6 +119,7 @@ class _SettingsState extends State<SettingsPage> {
                 _navRow(
                   context: context,
                   icon: Icons.keyboard_outlined,
+                  iconColor: const Color(0xFF6366F1),
                   title: translate('Keyboard shortcuts'),
                   subtitle: ShortcutModel.isEnabled()
                       ? translate('On')
@@ -138,6 +140,7 @@ class _SettingsState extends State<SettingsPage> {
               _switchRow(
                 context: context,
                 icon: Icons.wb_sunny_outlined,
+                iconColor: const Color(0xFF0EA5A4),
                 title: translate('keep-awake-during-outgoing-sessions-label'),
                 value: _preventSleepWhileConnected,
                 onChanged: (v) async {
@@ -171,6 +174,7 @@ class _SettingsState extends State<SettingsPage> {
                 _switchRow(
                   context: context,
                   icon: Icons.memory_rounded,
+                  iconColor: const Color(0xFF8B5CF6),
                   title: translate('Enable hardware codec'),
                   value: _enableHardwareCodec,
                   onChanged: isOptionFixed(kOptionEnableHwcodec)
@@ -196,6 +200,7 @@ class _SettingsState extends State<SettingsPage> {
                 _switchRow(
                   context: context,
                   icon: Icons.fiber_manual_record_rounded,
+                  iconColor: NeoGlassColors.danger,
                   title: translate('Automatically record outgoing sessions'),
                   value: _autoRecordOutgoingSession,
                   onChanged: isOptionFixed(kOptionAllowAutoRecordOutgoing)
@@ -217,7 +222,8 @@ class _SettingsState extends State<SettingsPage> {
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Row(
                     children: [
-                      _iconBox(Icons.folder_outlined),
+                      _iconBox(Icons.folder_outlined,
+                          color: const Color(0xFFD97706)),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -320,17 +326,14 @@ class _SettingsState extends State<SettingsPage> {
     return Divider(height: 1, color: NeoGlassColors.glassHairline(context));
   }
 
-  Widget _iconBox(IconData icon) {
-    return SizedBox(
-      width: 24,
-      height: 24,
-      child: Icon(icon, size: 20, color: NeoGlassColors.inkSecondary),
-    );
+  Widget _iconBox(IconData icon, {Color color = NeoGlassColors.accent}) {
+    return NeoIconBadge(icon: icon, color: color, size: 32);
   }
 
   Widget _navRow({
     required BuildContext context,
     required IconData icon,
+    Color iconColor = NeoGlassColors.accent,
     required String title,
     String? subtitle,
     required VoidCallback onTap,
@@ -339,9 +342,11 @@ class _SettingsState extends State<SettingsPage> {
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 13),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
+            _iconBox(icon, color: iconColor),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -349,8 +354,8 @@ class _SettingsState extends State<SettingsPage> {
                   Text(
                     title,
                     style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
                       color: NeoGlassColors.primaryText(context),
                     ),
                   ),
@@ -359,7 +364,7 @@ class _SettingsState extends State<SettingsPage> {
                     Text(
                       subtitle,
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 12,
                         color: NeoGlassColors.mutedText(context),
                       ),
                     ),
@@ -381,27 +386,30 @@ class _SettingsState extends State<SettingsPage> {
   Widget _switchRow({
     required BuildContext context,
     required IconData icon,
+    Color iconColor = NeoGlassColors.accent,
     required String title,
     required bool value,
     required ValueChanged<bool>? onChanged,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
+          _iconBox(icon, color: iconColor),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               title,
               style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
                 color: NeoGlassColors.primaryText(context),
               ),
             ),
           ),
-          Switch(
+          const SizedBox(width: 10),
+          NeoSwitch(
             value: value,
-            activeColor: NeoGlassColors.accent,
             onChanged: onChanged,
           ),
         ],

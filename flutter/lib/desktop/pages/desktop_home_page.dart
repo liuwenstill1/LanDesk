@@ -79,21 +79,25 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 12, 18, 6),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
                 children: [
-                  NeoTabText(
-                    label: '本机',
-                    selected: _desktopTabIndex == 0,
-                    onTap: () => setState(() => _desktopTabIndex = 0),
+                  const NeoAppIcon(size: 26),
+                  const SizedBox(width: 9),
+                  Text(
+                    'NeoDesk',
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      color: NeoGlassColors.primaryText(context),
+                    ),
                   ),
-                  const SizedBox(width: 22),
-                  NeoTabText(
-                    label: '控制其他电脑',
-                    selected: _desktopTabIndex == 1,
-                    onTap: () => setState(() => _desktopTabIndex = 1),
+                  const SizedBox(width: 18),
+                  NeoSegmentedTabs(
+                    labels: const ['本机', '控制其他电脑'],
+                    selectedIndex: _desktopTabIndex,
+                    onChanged: (idx) => setState(() => _desktopTabIndex = idx),
                   ),
                   const Spacer(),
                   NeoIconButton(
@@ -128,15 +132,19 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget buildLeftPane(BuildContext context) {
     return ChangeNotifierProvider.value(
       value: gFFI.serverModel,
-      child: SingleChildScrollView(
-        controller: _leftPaneScrollController,
-        child: Obx(() {
-          final stopped = svcStopped.value;
-          final help = _buildLanHelpCard();
-          _scheduleWindowResize();
+      child: LayoutBuilder(
+        builder: (context, viewport) => SingleChildScrollView(
+          controller: _leftPaneScrollController,
+          child: Obx(() {
+            final stopped = svcStopped.value;
+            final help = _buildLanHelpCard();
+            _scheduleWindowResize();
           return Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 860),
+              constraints: BoxConstraints(
+                maxWidth: 880,
+                minHeight: viewport.maxHeight.isFinite ? viewport.maxHeight : 0,
+              ),
               child: Column(
                 key: _childKey,
                 mainAxisSize: MainAxisSize.min,
@@ -144,6 +152,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                   LanDesktopHostPanel(
                     svcStopped: stopped,
                     helpCard: help,
+                    minHeight:
+                        viewport.maxHeight.isFinite ? viewport.maxHeight : null,
                     onOpenSettings: DesktopTabPage.onAddSetting,
                     onQuit: _quitApp,
                     onLayoutChanged: _scheduleWindowResize,
@@ -152,7 +162,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
               ),
             ),
           );
-        }),
+          }),
+        ),
       ),
     );
   }

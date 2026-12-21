@@ -599,6 +599,8 @@ class _LanHomePageState extends State<LanHomePage> {
         return NeoDeviceArtKind.laptop;
       case LanHostPlatform.linux:
         return NeoDeviceArtKind.miniPc;
+      case LanHostPlatform.android:
+        return NeoDeviceArtKind.phone;
       case LanHostPlatform.windows:
       case LanHostPlatform.unknown:
         return NeoDeviceArtKind.monitor;
@@ -676,6 +678,8 @@ class _LanHomePageState extends State<LanHomePage> {
           return 'macOS';
         case LanHostPlatform.linux:
           return 'Linux';
+        case LanHostPlatform.android:
+          return 'Android';
         case LanHostPlatform.unknown:
           return '';
       }
@@ -800,10 +804,12 @@ class _LanHomePageState extends State<LanHomePage> {
                   Row(
                     children: [
                       platformCard(LanHostPlatform.windows, 'Windows'),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       platformCard(LanHostPlatform.macos, 'macOS'),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       platformCard(LanHostPlatform.linux, 'Linux'),
+                      const SizedBox(width: 6),
+                      platformCard(LanHostPlatform.android, 'Android'),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -1030,7 +1036,7 @@ class _LanHomePageState extends State<LanHomePage> {
     final selected = await showNeoSheet<String>(
       context: context,
       builder: (ctx) => NeoSheet(
-        title: host.displayName,
+        title: NeoDeviceCard.formatDisplayName(host.displayName),
         subtitle:
             '${lanHostPlatformLabel(host.osPlatform)} · ${host.directTarget}',
         cancelLabel: '取消',
@@ -1620,7 +1626,7 @@ class _LanHomePageState extends State<LanHomePage> {
                           width: 34,
                         ),
                         title: Text(
-                          h.displayName,
+                          NeoDeviceCard.formatDisplayName(h.displayName),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1705,8 +1711,7 @@ class _LanHomePageState extends State<LanHomePage> {
           ],
           const SizedBox(height: 14),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               NeoTabText(
                 label: '全部',
@@ -2062,7 +2067,8 @@ class _LanHomePageState extends State<LanHomePage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                host.displayName,
+                                NeoDeviceCard.formatDisplayName(
+                                    host.displayName),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -2095,7 +2101,8 @@ class _LanHomePageState extends State<LanHomePage> {
                                     ' · ${_shortIpLabel(host)}',
                                     style: TextStyle(
                                       fontSize: 12.5,
-                                      color: NeoGlassColors.mutedText(context),
+                                      color:
+                                          NeoGlassColors.mutedText(context),
                                     ),
                                   ),
                                 ],
@@ -2103,7 +2110,24 @@ class _LanHomePageState extends State<LanHomePage> {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
+                        NeoIconButton(
+                          tooltip: '文件传输',
+                          icon: Icons.folder_open_rounded,
+                          size: 38,
+                          backgroundColor: isDark
+                              ? const Color(0xFF1F2532)
+                              : NeoGlassColors.wellTop,
+                          onPressed: () {
+                            HapticFeedback.lightImpact();
+                            _connectToTarget(
+                              host,
+                              targetId: host.directTarget,
+                              isFileTransfer: true,
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 8),
                         NeoPressScale(
                           child: Material(
                             color: NeoGlassColors.accent,
@@ -2116,7 +2140,7 @@ class _LanHomePageState extends State<LanHomePage> {
                               },
                               child: const Padding(
                                 padding: EdgeInsets.symmetric(
-                                    horizontal: 18, vertical: 9),
+                                    horizontal: 16, vertical: 9),
                                 child: Text(
                                   '继续使用',
                                   style: TextStyle(
@@ -2165,7 +2189,21 @@ class _LanHomePageState extends State<LanHomePage> {
       actionIcon: canWake
           ? Icons.power_settings_new_rounded
           : Icons.arrow_forward_rounded,
+      actionTooltip: canWake ? '局域网唤醒' : '连接桌面',
       actionPrimary: !isOffline,
+      compactActions: true,
+      secondaryActionIcon: isOffline ? null : Icons.folder_open_rounded,
+      secondaryActionTooltip: '文件传输',
+      onSecondaryActionTap: isOffline
+          ? null
+          : () {
+              HapticFeedback.lightImpact();
+              _connectToTarget(
+                host,
+                targetId: host.directTarget,
+                isFileTransfer: true,
+              );
+            },
       onTap: () {
         HapticFeedback.selectionClick();
         _showHostMenu(host);

@@ -527,7 +527,8 @@ class _DesktopTabState extends State<DesktopTab>
       Obx(() {
         if (stateGlobal.showTabBar.isTrue &&
             !(kUseCompatibleUiMode && isHideSingleItem())) {
-          final showBottomDivider = _showTabBarBottomDivider(tabType);
+          final showBottomDivider =
+              _showTabBarBottomDivider(tabType) && !isHideSingleItem();
           return SizedBox(
             height: _kTabBarHeight,
             child: Column(

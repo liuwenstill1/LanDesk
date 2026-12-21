@@ -157,6 +157,7 @@ class LanHostNetworkHelper {
 class LanDesktopHostPanel extends StatefulWidget {
   final bool svcStopped;
   final Widget? helpCard;
+  final double? minHeight;
   final VoidCallback onOpenSettings;
   final VoidCallback onQuit;
   final VoidCallback? onLayoutChanged;
@@ -165,6 +166,7 @@ class LanDesktopHostPanel extends StatefulWidget {
     Key? key,
     required this.svcStopped,
     required this.helpCard,
+    this.minHeight,
     required this.onOpenSettings,
     required this.onQuit,
     this.onLayoutChanged,
@@ -301,53 +303,89 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     final connectTarget =
         LanHostNetworkHelper.formatConnectTarget(primaryIp, _directPort);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 620;
-          final leftCard = _buildV9HostIdentityCard(
-            context: context,
-            isReady: isReady,
-            connectTarget: connectTarget,
-          );
-          final rightColumn = Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildQuickControlsCard(context),
-              if (widget.helpCard != null) ...[
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius:
-                      BorderRadius.circular(NeoGlassColors.radiusCard),
-                  child: widget.helpCard!,
-                ),
-              ],
-            ],
-          );
+    final safeMinH = (widget.minHeight != null && widget.minHeight!.isFinite)
+        ? widget.minHeight!
+        : 0.0;
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (wide)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 11, child: leftCard),
-                    const SizedBox(width: 14),
-                    Expanded(flex: 9, child: rightColumn),
-                  ],
-                )
-              else ...[
-                leftCard,
-                const SizedBox(height: 12),
-                rightColumn,
-              ],
-              const SizedBox(height: 14),
-              _buildFooter(context),
-            ],
-          );
-        },
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: safeMinH),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 620;
+            final leftCard = _buildV9HostIdentityCard(
+              context: context,
+              isReady: isReady,
+              connectTarget: connectTarget,
+            );
+            final rightCard = _buildQuickControlsCard(context);
+            final hasHelp = widget.helpCard != null;
+
+            final mainGrid = wide
+                ? IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(flex: 11, child: leftCard),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          flex: 10,
+                          child: hasHelp
+                              ? Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    rightCard,
+                                    const SizedBox(height: 12),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(
+                                          NeoGlassColors.radiusCard),
+                                      child: widget.helpCard!,
+                                    ),
+                                  ],
+                                )
+                              : rightCard,
+                        ),
+                      ],
+                    ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      leftCard,
+                      const SizedBox(height: 12),
+                      rightCard,
+                      if (hasHelp) ...[
+                        const SizedBox(height: 12),
+                        ClipRRect(
+                          borderRadius:
+                              BorderRadius.circular(NeoGlassColors.radiusCard),
+                          child: widget.helpCard!,
+                        ),
+                      ],
+                    ],
+                  );
+
+            final contentMinH =
+                safeMinH > 0 ? (safeMinH - 26).clamp(0.0, double.infinity) : 0.0;
+
+            return ConstrainedBox(
+              constraints: BoxConstraints(minHeight: contentMinH),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  mainGrid,
+                  Padding(
+                    padding: const EdgeInsets.only(top: 18),
+                    child: _buildFooter(context),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -357,6 +395,7 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     required bool isReady,
     required String connectTarget,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final ink = NeoGlassColors.primaryText(context);
     final subtle = NeoGlassColors.secondaryText(context);
     final muted = NeoGlassColors.mutedText(context);
@@ -368,139 +407,155 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
         : (isReady ? '可以被连接' : '局域网直连已关闭');
 
     return NeoGlassCard(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: statusColor,
-                            shape: BoxShape.circle,
-                          ),
+                        NeoGlassBadge(
+                          label: statusText,
+                          color: statusColor,
+                          showDot: true,
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(height: 16),
                         Text(
-                          statusText,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: statusColor,
-                          ),
+                          '本机局域网地址',
+                          style: TextStyle(fontSize: 12, color: muted),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      '本机地址',
-                      style: TextStyle(fontSize: 12, color: muted),
+                  ),
+                  NeoDeviceArt(
+                    kind: Platform.isMacOS
+                        ? NeoDeviceArtKind.laptop
+                        : NeoDeviceArtKind.monitor,
+                    offline: !isReady,
+                    width: 66,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: SelectableText(
+                      _loadingIps
+                          ? '正在检测...'
+                          : (connectTarget.isNotEmpty
+                              ? connectTarget
+                              : '未连接局域网'),
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'monospace',
+                        color: isReady ? ink : muted,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                  ),
+                  NeoIconButton(
+                    tooltip: '刷新 IP',
+                    icon: Icons.refresh_rounded,
+                    size: 34,
+                    backgroundColor: isDark
+                        ? const Color(0xFF1F2532)
+                        : NeoGlassColors.wellTop,
+                    onPressed: _refreshAddresses,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '端口 $_directPort · ${NeoDeviceCard.formatDisplayName(_hostname)}',
+                style: TextStyle(fontSize: 12, color: muted),
+              ),
+              if (_addresses.length > 1) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: _addresses.skip(1).take(3).map((item) {
+                    final addr = LanHostNetworkHelper.formatConnectTarget(
+                        item.ip, _directPort);
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => _copyText(addr, '备用 IP'),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: NeoGlassColors.wellTop,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          addr,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontFamily: 'monospace',
+                            color: subtle,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+              const SizedBox(height: 18),
+              NeoRecessedWell(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                borderRadius: 14,
+                child: Row(
+                  children: [
+                    const NeoIconBadge(
+                      icon: Icons.verified_user_outlined,
+                      color: NeoGlassColors.success,
+                      size: 30,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                '局域网免密直连',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: ink,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const NeoGlassBadge(
+                                label: '即点即连',
+                                color: NeoGlassColors.success,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '加密与授权将由 NanoPi Hub 统一管理',
+                            style: TextStyle(fontSize: 11.5, color: muted),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-              NeoDeviceArt(
-                kind: Platform.isMacOS
-                    ? NeoDeviceArtKind.laptop
-                    : NeoDeviceArtKind.monitor,
-                offline: !isReady,
-                width: 62,
-              ),
             ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Expanded(
-                child: SelectableText(
-                  _loadingIps
-                      ? '正在检测...'
-                      : (connectTarget.isNotEmpty ? connectTarget : '未连接局域网'),
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'monospace',
-                    color: isReady ? ink : muted,
-                    letterSpacing: -0.4,
-                  ),
-                ),
-              ),
-              NeoIconButton(
-                tooltip: '刷新 IP',
-                icon: Icons.refresh_rounded,
-                size: 34,
-                onPressed: _refreshAddresses,
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '端口 $_directPort · $_hostname',
-            style: TextStyle(fontSize: 12, color: muted),
-          ),
-          if (_addresses.length > 1) ...[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: _addresses.skip(1).take(3).map((item) {
-                final addr = LanHostNetworkHelper.formatConnectTarget(
-                    item.ip, _directPort);
-                return InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => _copyText(addr, '备用 IP'),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: NeoGlassColors.wellTop,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      addr,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontFamily: 'monospace',
-                        color: subtle,
-                      ),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ],
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Text(
-                '访问验证',
-                style: TextStyle(fontSize: 12, color: muted),
-              ),
-              const Spacer(),
-              const Text(
-                '即点即连',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: NeoGlassColors.success,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '局域网免密直连 · 授权将由 NanoPi Hub 统一管理',
-            style: TextStyle(fontSize: 12.5, color: subtle),
           ),
           const SizedBox(height: 18),
           Wrap(
@@ -510,12 +565,14 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
               if (widget.svcStopped)
                 NeoGlassButton(
                   label: '启动本地服务',
+                  icon: Icons.play_arrow_rounded,
                   compact: true,
                   onPressed: () => start_service(true),
                 )
               else if (!_directEnabled)
                 NeoGlassButton(
                   label: '开启远程控制',
+                  icon: Icons.power_settings_new_rounded,
                   compact: true,
                   onPressed: () => _toggleDirectServer(true),
                 )
@@ -537,11 +594,14 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
 
   Widget _buildQuickControlsCard(BuildContext context) {
     return NeoGlassCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
           _buildSwitchRow(
             context: context,
+            icon: Icons.desktop_windows_rounded,
+            iconColor: NeoGlassColors.accent,
             title: '允许远程控制',
             subtitle: 'TCP $_directPort · 纯本地局域网直连，不走公网',
             value: _directEnabled,
@@ -552,6 +612,8 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
           Divider(height: 1, color: NeoGlassColors.glassHairline(context)),
           _buildSwitchRow(
             context: context,
+            icon: Icons.radar_rounded,
+            iconColor: const Color(0xFF0EA5A4),
             title: '局域网自动发现',
             subtitle: 'UDP $kLanDefaultDiscoveryPort · 手机端自动扫描此电脑',
             value: _lanDiscoveryEnabled,
@@ -562,6 +624,8 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
           Divider(height: 1, color: NeoGlassColors.glassHairline(context)),
           _buildSwitchRow(
             context: context,
+            icon: Icons.shield_outlined,
+            iconColor: const Color(0xFF5B67F1),
             title: '仅允许局域网设备连入',
             subtitle: '拦截公网 IPv4 / IPv6，仅放行私网与虚拟局域网',
             value: _lanWhitelistEnabled,
@@ -574,6 +638,8 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
 
   Widget _buildSwitchRow({
     required BuildContext context,
+    required IconData icon,
+    required Color iconColor,
     required String title,
     required String subtitle,
     required bool value,
@@ -582,9 +648,11 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
     final ink = NeoGlassColors.primaryText(context);
     final muted = NeoGlassColors.mutedText(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
         children: [
+          NeoIconBadge(icon: icon, color: iconColor, size: 34),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -605,13 +673,10 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
               ],
             ),
           ),
-          Transform.scale(
-            scale: 0.86,
-            child: Switch(
-              value: value,
-              activeColor: NeoGlassColors.accent,
-              onChanged: onChanged,
-            ),
+          const SizedBox(width: 10),
+          NeoSwitch(
+            value: value,
+            onChanged: onChanged,
           ),
         ],
       ),

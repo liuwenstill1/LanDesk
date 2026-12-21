@@ -7,7 +7,7 @@ import 'package:flutter_hbb/mobile/lan/lan_host.dart';
 import 'package:flutter_hbb/mobile/lan/lan_scanner_service.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 
-enum _DesktopHostFilter { all, windows, macos }
+enum _DesktopHostFilter { all, windows, macos, android }
 
 /// Soft-3D v4 Desktop LAN Controller panel (right pane of DesktopHomePage),
 /// enabling Windows and macOS clients to discover and control other LAN hosts.
@@ -331,28 +331,60 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
           }
 
           return AlertDialog(
-            title: const Text('自定义扫描网段'),
+            backgroundColor: NeoGlassColors.sheetSurface(ctx),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+            ),
+            titlePadding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
+            contentPadding: const EdgeInsets.fromLTRB(22, 4, 22, 16),
+            actionsPadding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+            title: Text(
+              '自定义扫描网段',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: ink,
+              ),
+            ),
             content: SizedBox(
-              width: 380,
+              width: 390,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     '支持跨子网或虚拟局域网（如 192.168.10.0/24、10.0.1），多个网段可用逗号分隔。',
-                    style: TextStyle(fontSize: 12.5, color: subtle),
+                    style: TextStyle(fontSize: 12.5, color: subtle, height: 1.45),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Row(
                     children: [
                       Expanded(
-                        child: TextField(
-                          controller: ctrl,
-                          decoration: InputDecoration(
-                            hintText: '192.168.10.0/24',
-                            errorText: err,
+                        child: NeoRecessedWell(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 2),
+                          borderRadius: 12,
+                          child: TextField(
+                            controller: ctrl,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontFamily: 'monospace',
+                              color: ink,
+                            ),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              border: InputBorder.none,
+                              hintText: '192.168.10.0/24',
+                              hintStyle: TextStyle(
+                                fontSize: 13,
+                                color: NeoGlassColors.mutedText(ctx),
+                                fontFamily: 'monospace',
+                              ),
+                              contentPadding:
+                                  const EdgeInsets.symmetric(vertical: 9),
+                            ),
+                            onSubmitted: (_) => add(),
                           ),
-                          onSubmitted: (_) => add(),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -363,6 +395,16 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
                       ),
                     ],
                   ),
+                  if (err != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      err!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: NeoGlassColors.danger,
+                      ),
+                    ),
+                  ],
                   if (_customSubnets.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Wrap(
@@ -370,6 +412,11 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
                       runSpacing: 8,
                       children: _customSubnets.map((prefix) {
                         return InputChip(
+                          backgroundColor: NeoGlassColors.wellTop,
+                          side: BorderSide.none,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                           label: Text(
                             formatSubnetCidr(prefix),
                             style: TextStyle(
@@ -400,9 +447,11 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
               ),
             ),
             actions: [
-              TextButton(
+              NeoGlassButton(
+                label: '关闭',
+                primary: false,
+                compact: true,
                 onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('关闭'),
               ),
               NeoGlassButton(
                 label: '扫描全部网段',
@@ -431,6 +480,10 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
           h.osPlatform != LanHostPlatform.macos) {
         return false;
       }
+      if (_filter == _DesktopHostFilter.android &&
+          h.osPlatform != LanHostPlatform.android) {
+        return false;
+      }
       return true;
     }).toList();
   }
@@ -441,6 +494,8 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
         return NeoDeviceArtKind.laptop;
       case LanHostPlatform.linux:
         return NeoDeviceArtKind.miniPc;
+      case LanHostPlatform.android:
+        return NeoDeviceArtKind.phone;
       case LanHostPlatform.windows:
       case LanHostPlatform.unknown:
         return NeoDeviceArtKind.monitor;
@@ -471,6 +526,7 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
       actionIcon: canWake
           ? Icons.power_settings_new_rounded
           : Icons.arrow_forward_rounded,
+      actionTooltip: canWake ? '局域网唤醒' : '连接桌面',
       actionPrimary: !isOffline,
       secondaryActionIcon: isOffline ? null : Icons.folder_open_rounded,
       secondaryActionTooltip: '文件传输',
@@ -597,9 +653,11 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
                     onPressed: () => _connectDirectInput(),
                   ),
                   const SizedBox(width: 8),
-                  NeoIconButton(
-                    tooltip: '文件传输',
+                  NeoGlassButton(
+                    label: '传文件',
                     icon: Icons.folder_open_rounded,
+                    primary: false,
+                    compact: true,
                     onPressed: () => _connectDirectInput(isFileTransfer: true),
                   ),
                 ],
@@ -609,8 +667,7 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
 
             // Filter row + scan progress
             Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 NeoTabText(
                   label: '全部 (${_hosts.length})',
@@ -632,6 +689,16 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
                   onTap: () =>
                       setState(() => _filter = _DesktopHostFilter.macos),
                 ),
+                if (_hosts.any((h) => h.osPlatform == LanHostPlatform.android) ||
+                    _filter == _DesktopHostFilter.android) ...[
+                  const SizedBox(width: 18),
+                  NeoTabText(
+                    label: 'Android',
+                    selected: _filter == _DesktopHostFilter.android,
+                    onTap: () =>
+                        setState(() => _filter = _DesktopHostFilter.android),
+                  ),
+                ],
                 const Spacer(),
                 if (_isDeepScanning)
                   Text(

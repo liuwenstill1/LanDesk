@@ -3,13 +3,16 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
-enum LanHostPlatform { windows, macos, linux, unknown }
+enum LanHostPlatform { windows, macos, linux, android, unknown }
 
 enum LanHostStatus { directReady, needsDirectAccess, offline }
 
 LanHostPlatform parseLanHostPlatform(String raw) {
   final lower = raw.trim().toLowerCase();
   if (lower.isEmpty) return LanHostPlatform.unknown;
+  if (lower.contains('android')) {
+    return LanHostPlatform.android;
+  }
   if (lower.contains('mac') || lower.contains('darwin') || lower.contains('osx')) {
     return LanHostPlatform.macos;
   }
@@ -36,6 +39,8 @@ String lanHostPlatformLabel(LanHostPlatform p) {
       return 'macOS';
     case LanHostPlatform.linux:
       return 'Linux';
+    case LanHostPlatform.android:
+      return 'Android';
     case LanHostPlatform.unknown:
       return '未知系统';
   }
