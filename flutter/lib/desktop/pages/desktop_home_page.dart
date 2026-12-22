@@ -704,6 +704,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   void initState() {
     super.initState();
+    neoApplyDefaultViewStyleOnce();
     _updateTimer = periodic_immediate(const Duration(seconds: 1), () async {
       await gFFI.serverModel.fetchID();
       final error = await bind.mainGetError();
@@ -1129,4 +1130,15 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
       onCancel: close,
     );
   });
+}
+
+// LAN peers often have larger screens than the controller, so new sessions
+// fit the whole remote screen by default. Applied once so a later choice in
+// settings is kept.
+void neoApplyDefaultViewStyleOnce() {
+  const flag = 'neodesk-default-view-style-v1';
+  if (bind.mainGetLocalOption(key: flag) == 'Y') return;
+  bind.mainSetUserDefaultOption(
+      key: kOptionViewStyle, value: kRemoteViewStyleAdaptive);
+  bind.mainSetLocalOption(key: flag, value: 'Y');
 }
