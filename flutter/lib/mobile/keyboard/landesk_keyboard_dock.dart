@@ -722,7 +722,7 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
                       ),
                       hintText: '输入中文 / AI 提示词...',
                       suffixIconConstraints:
-                          const BoxConstraints(minHeight: 32, minWidth: 0),
+                          const BoxConstraints(minHeight: 38, minWidth: 0),
                       suffixIcon: Tooltip(
                         message: '切换发送方式：智能(自动) / 直输(Unicode) / 秒贴(剪贴板)',
                         child: InkWell(
@@ -730,7 +730,7 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
                           onTap: _cycleDeliveryPref,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
+                                horizontal: 10, vertical: 10),
                             child: Text(
                               _deliveryLabel(),
                               style: const TextStyle(
