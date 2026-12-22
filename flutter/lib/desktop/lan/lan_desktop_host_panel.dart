@@ -73,6 +73,9 @@ class LanHostNetworkHelper {
 
     // Exclude loopback and unspecified.
     if (a == 127 || a == 0) return -1;
+    // 198.18.0.0/15 is the benchmark range Clash / Surge use for their fake-IP
+    // TUN adapter; a phone on the LAN can never reach it.
+    if (a == 198 && (b == 18 || b == 19)) return -1;
 
     var score = 10;
     if (a == 192 && b == 168) {

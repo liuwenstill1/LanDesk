@@ -44,6 +44,14 @@ void main() {
       expect(ips.skip(2).toSet(), {'172.17.0.1', '100.64.0.5'});
       expect(ips, isNot(contains('127.0.0.1')));
     });
+
+    test('sortCandidates drops proxy fake-IP TUN addresses (198.18/15)', () {
+      final ips = LanHostNetworkHelper.sortCandidates(const [
+        LanLocalAddress(ip: '198.18.0.1', interfaceName: 'utun4'),
+        LanLocalAddress(ip: '192.168.31.247', interfaceName: 'en0'),
+      ]).map((e) => e.ip).toList();
+      expect(ips, ['192.168.31.247']);
+    });
   });
 
   group('LAN-only direct server default option', () {
