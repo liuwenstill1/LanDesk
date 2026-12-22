@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_hbb/common/neo_glass_theme.dart';
 import 'package:flutter_hbb/desktop/lan/lan_desktop_host_panel.dart';
 import 'package:flutter_hbb/mobile/lan/lan_host.dart';
@@ -131,6 +132,31 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_forward_rounded));
       await tester.pumpAndSettle();
       expect(primaryTapped, isTrue);
+    });
+
+    testWidgets('NeoDeviceCard shows a full address with custom port uncut',
+        (tester) async {
+      const target = '192.168.31.247:21119';
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 163,
+              child: NeoDeviceCard(
+                name: 'MacBook Pro',
+                statusLabel: '在线 4 ms',
+                statusColor: NeoGlassColors.success,
+                footerText: target,
+                artKind: NeoDeviceArtKind.laptop,
+                onActionTap: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(target));
+      expect(paragraph.didExceedMaxLines, isFalse);
     });
 
     test('LanHostNetworkHelper.sanitizeDeviceDisplayName cleans and truncates',

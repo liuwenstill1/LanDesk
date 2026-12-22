@@ -575,6 +575,27 @@ class _SessionMoreSheetState extends State<_SessionMoreSheet> {
             activeColor: NeoGlassColors.accent,
             onChanged: (v) => setState(() => s.hapticsEnabled = v),
           ),
+          SwitchListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              '直触防遮挡',
+              style: TextStyle(
+                fontSize: 14,
+                color: NeoGlassColors.primaryText(context),
+              ),
+            ),
+            subtitle: Text(
+              '直触时点击位置略微上移，方便点选小图标和表格',
+              style: TextStyle(
+                fontSize: 12,
+                color: NeoGlassColors.mutedText(context),
+              ),
+            ),
+            value: s.directTouchFingerOffset,
+            activeColor: NeoGlassColors.accent,
+            onChanged: (v) => setState(() => s.directTouchFingerOffset = v),
+          ),
         ],
       ),
     );

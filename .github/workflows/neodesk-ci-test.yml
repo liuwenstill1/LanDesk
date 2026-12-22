@@ -72,11 +72,18 @@ jobs:
             lib/mobile/keyboard/remote_text_sender.dart \
             lib/mobile/touch/landesk_touch_engine.dart \
             lib/mobile/touch/quick_control_ball.dart \
+            lib/mobile/touch/lan_session_toolbar.dart \
+            lib/mobile/keyboard/landesk_keyboard_dock.dart \
+            lib/mobile/lan/lan_wake_waiter.dart \
+            lib/mobile/lan/lan_mobile_host_page.dart \
+            lib/common/neo_file_transfer_widgets.dart \
             test/lan_discovery_codec_test.dart \
             test/lan_scanner_probe_test.dart \
             test/landesk_keyboard_test.dart \
             test/landesk_touch_test.dart \
-            test/lan_desktop_host_test.dart
+            test/lan_desktop_host_test.dart \
+            test/neo_file_transfer_test.dart \
+            test/neo_ui_polish_test.dart
 
       - name: Run NeoDesk unit tests
         working-directory: flutter
@@ -86,4 +93,6 @@ jobs:
             test/lan_scanner_probe_test.dart \
             test/landesk_keyboard_test.dart \
             test/landesk_touch_test.dart \
-            test/lan_desktop_host_test.dart
+            test/lan_desktop_host_test.dart \
+            test/neo_file_transfer_test.dart \
+            test/neo_ui_polish_test.dart

@@ -1410,14 +1410,18 @@ class _NeoDeviceCardState extends State<NeoDeviceCard> {
                         left: 0,
                         bottom: dense ? 4 : 4,
                         right: footerRight,
-                        child: Text(
-                          widget.footerText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: dense ? 11.5 : 12,
-                            fontFamily: dense ? 'monospace' : null,
-                            color: NeoGlassColors.mutedText(context),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            widget.footerText,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(
+                              fontSize: dense ? 11.5 : 12,
+                              fontFamily: dense ? 'monospace' : null,
+                              color: NeoGlassColors.mutedText(context),
+                            ),
                           ),
                         ),
                       ),

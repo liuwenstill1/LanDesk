@@ -1967,13 +1967,9 @@ class _LanHomePageState extends State<LanHomePage> {
     );
   }
 
-  String _shortIpLabel(LanHost host) {
-    final parts = host.ip.split('.');
-    if (parts.length == 4) {
-      return '${parts[2]}.${parts[3]}';
-    }
-    return host.directTarget;
-  }
+  // Full address (plus non-default port) so hosts on different subnets with
+  // the same last octets, or on a custom port, stay distinguishable.
+  String _shortIpLabel(LanHost host) => host.directTarget;
 
   Widget _buildHeroHostCard(BuildContext context, LanHost host) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
