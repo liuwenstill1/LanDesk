@@ -328,7 +328,7 @@ class _FileManagerPageState extends State<FileManagerPage>
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '选中文件点发送/下载，或直接拖入远程面板',
+                            '选中文件点发送/下载\n或直接拖入远程面板',
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 12, color: muted),
                           ),

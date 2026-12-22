@@ -137,6 +137,12 @@ pub fn global_init() -> bool {
         hard.insert("disable-ab".to_owned(), "Y".to_owned());
         hard.insert("disable-account".to_owned(), "Y".to_owned());
         drop(hard);
+        // LAN peers often have larger screens than the controller; fit the whole
+        // remote screen into the window by default instead of 1:1 with scrolling.
+        config::DEFAULT_DISPLAY_SETTINGS.write().unwrap().insert(
+            config::keys::OPTION_VIEW_STYLE.to_owned(),
+            "adaptive".to_owned(),
+        );
     }
     #[cfg(not(target_os = "ios"))]
     {

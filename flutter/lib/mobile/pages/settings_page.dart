@@ -84,7 +84,6 @@ class _SettingsState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     Provider.of<FfiModel>(context);
     final disabledSettings = bind.isDisableSettings();
-    final isLight = Theme.of(context).brightness == Brightness.light;
     final subtle = NeoGlassColors.secondaryText(context);
 
     return ListView(
@@ -100,19 +99,6 @@ class _SettingsState extends State<SettingsPage> {
                 icon: Icons.translate_rounded,
                 title: translate('Language'),
                 onTap: () => showLanguageSettings(gFFI.dialogManager),
-              ),
-              _divider(context),
-              _navRow(
-                context: context,
-                icon: isLight
-                    ? Icons.light_mode_rounded
-                    : Icons.dark_mode_rounded,
-                iconColor: const Color(0xFFF59E0B),
-                title: translate(isLight ? 'Light Theme' : 'Dark Theme'),
-                subtitle: MyTheme.getThemeModePreference() == ThemeMode.system
-                    ? '跟随系统'
-                    : (isLight ? '浅色' : '深色'),
-                onTap: () => showThemeSettings(gFFI.dialogManager),
               ),
               if (!disabledSettings) ...[
                 _divider(context),

@@ -424,7 +424,6 @@ class _GeneralState extends State<_General> {
       controller: scrollController,
       children: [
         if (!isWeb) service(),
-        theme(),
         _Card(title: 'Language', children: [language()]),
         if (!isWeb) hwcodec(),
         if (!isWeb) audio(context),
@@ -2705,7 +2704,9 @@ class _AboutState extends State<_About> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '基于开源 RustDesk 核心精简定制 · $license',
+                          license.isEmpty
+                              ? '基于开源 RustDesk 核心精简定制'
+                              : '基于开源 RustDesk 核心精简定制 · $license',
                           style: const TextStyle(
                             color: NeoGlassColors.accent,
                             fontSize: 12.5,
