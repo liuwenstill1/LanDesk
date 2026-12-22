@@ -555,45 +555,24 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
                       setState(() => _activeGroup = group);
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? NeoGlassColors.accentSoft
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      color: Colors.transparent,
                       child: Text(
                         shortcutGroupLabel(group),
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: selected ? 14 : 13,
                           fontWeight:
                               selected ? FontWeight.w700 : FontWeight.w500,
                           color: selected
-                              ? NeoGlassColors.accent
-                              : NeoGlassColors.inkSecondary,
+                              ? NeoGlassColors.inkPrimary
+                              : NeoGlassColors.inkMuted,
                         ),
                       ),
                     ),
                   ),
                 );
               }).toList(),
-            ),
-          ),
-          Container(
-            margin: const EdgeInsets.only(right: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              isMac ? 'Mac' : 'Win',
-              style: const TextStyle(
-                color: NeoGlassColors.inkSecondary,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-              ),
             ),
           ),
           if (_modifiers.hasAnyActive)
@@ -691,74 +670,33 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
           Padding(
             padding: const EdgeInsets.only(bottom: 2, right: 6),
             child: InkWell(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(18),
               onTap: _toggleInputMode,
-              child: Container(
-                height: 36,
-                padding: const EdgeInsets.symmetric(horizontal: 9),
-                decoration: BoxDecoration(
-                  color: isPrompt
-                      ? NeoGlassColors.accentSoft
-                      : NeoGlassColors.successBg,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isPrompt
-                          ? Icons.chat_bubble_outline_rounded
-                          : Icons.bolt_rounded,
-                      size: 13,
-                      color: isPrompt
-                          ? NeoGlassColors.accent
-                          : NeoGlassColors.success,
-                    ),
-                    const SizedBox(width: 3),
-                    Text(
-                      isPrompt ? '直输' : '实时',
-                      style: TextStyle(
-                        color: isPrompt
-                            ? NeoGlassColors.accent
-                            : NeoGlassColors.success,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          if (isPrompt)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 2, right: 6),
               child: Tooltip(
-                message: '切换发送方式：智能(自动) / 直输(Unicode) / 秒贴(剪贴板)',
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: _cycleDeliveryPref,
-                  child: Container(
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      _deliveryLabel(),
-                      style: const TextStyle(
-                        color: NeoGlassColors.inkSecondary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
+                message: isPrompt ? '当前：整段输入，点击切到实时键入' : '当前：实时键入，点击切到整段输入',
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: isPrompt
+                        ? NeoGlassColors.accentSoft
+                        : NeoGlassColors.successBg,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    isPrompt
+                        ? Icons.chat_bubble_outline_rounded
+                        : Icons.bolt_rounded,
+                    size: 17,
+                    color: isPrompt
+                        ? NeoGlassColors.accent
+                        : NeoGlassColors.success,
                   ),
                 ),
               ),
             ),
+          ),
           Expanded(
             child: isPrompt
                 ? TextField(
@@ -783,20 +721,41 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
                         vertical: 9,
                       ),
                       hintText: '输入中文 / AI 提示词...',
+                      suffixIconConstraints:
+                          const BoxConstraints(minHeight: 32, minWidth: 0),
+                      suffixIcon: Tooltip(
+                        message: '切换发送方式：智能(自动) / 直输(Unicode) / 秒贴(剪贴板)',
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: _cycleDeliveryPref,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            child: Text(
+                              _deliveryLabel(),
+                              style: const TextStyle(
+                                color: NeoGlassColors.inkMuted,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                       hintStyle: const TextStyle(
                         color: NeoGlassColors.inkMuted,
                         fontSize: 13,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(18),
                         borderSide: BorderSide.none,
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(18),
                         borderSide: BorderSide.none,
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(18),
                         borderSide: const BorderSide(
                           color: NeoGlassColors.accent,
                           width: 1.2,
@@ -845,11 +804,11 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
                         fontSize: 12.5,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(18),
                         borderSide: BorderSide.none,
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(18),
                         borderSide: const BorderSide(
                           color: NeoGlassColors.success,
                           width: 1.2,
@@ -869,17 +828,17 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
                     : () => _sendPromptText(pressEnterAfter: false),
                 child: Container(
                   height: 36,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(18),
                   ),
                   alignment: Alignment.center,
                   child: const Text(
                     '上屏',
                     style: TextStyle(
                       color: NeoGlassColors.inkPrimary,
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -896,12 +855,12 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
                     : () => _sendPromptText(pressEnterAfter: true),
                 child: Container(
                   height: 36,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: BoxDecoration(
                     color: _isSendingText
                         ? NeoGlassColors.accentDeep
                         : NeoGlassColors.accent,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(18),
                   ),
                   alignment: Alignment.center,
                   child: _isSendingText
@@ -917,7 +876,7 @@ class LanDeskKeyboardDockState extends State<LanDeskKeyboardDock> {
                           '发送',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
