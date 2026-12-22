@@ -93,7 +93,9 @@ class RemotePage extends StatefulWidget {
 
 class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   Timer? _timer;
-  bool _showBar = !isWebDesktop;
+  // The NeoDesk session toolbar replaces RustDesk's bottom bar; the legacy bar
+  // stays reachable from the toolbar's 原生菜单 entry.
+  bool _showBar = isWeb && !isWebDesktop;
   bool _showGestureHelp = false;
   String _value = '';
   Orientation? _currentOrientation;
@@ -501,6 +503,11 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     _physicalFocusNode.requestFocus();
   }
 
+  bool get _neoToolbarAvailable =>
+      gFFI.ffiModel.pi.isSet.isTrue &&
+      !gFFI.ffiModel.isPeerAndroid &&
+      !gFFI.ffiModel.viewOnly;
+
   Widget _bottomWidget() => _showEdit
       ? Offstage()
       : (_showGestureHelp
@@ -528,7 +535,9 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
               : null,
           floatingActionButton: !showActionButton
               ? null
-              : FloatingActionButton(
+              : Obx(() => _neoToolbarAvailable && !_showGestureHelp
+                  ? const SizedBox.shrink()
+                  : FloatingActionButton(
                   mini: !keyboardIsVisible,
                   child: Icon(
                     (keyboardIsVisible || _showGestureHelp)
@@ -547,7 +556,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
                         _showBar = !_showBar;
                       }
                     });
-                  }),
+                  })),
           bottomNavigationBar: Obx(() => Stack(
                 alignment: Alignment.bottomCenter,
                 children: [

@@ -239,9 +239,10 @@ class _SettingsState extends State<SettingsPage> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              bind.mainVideoSaveDirectory(root: false),
+                              _shortStoragePath(
+                                  bind.mainVideoSaveDirectory(root: false)),
                               style: TextStyle(fontSize: 11.5, color: subtle),
-                              maxLines: 2,
+                              maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ],
@@ -306,6 +307,16 @@ class _SettingsState extends State<SettingsPage> {
         ),
       ],
     );
+  }
+
+  // "/storage/emulated/0/Android/data/<pkg>/files/X/Y" -> "内部存储 › … › X/Y"
+  String _shortStoragePath(String path) {
+    const root = '/storage/emulated/0/';
+    if (!path.startsWith(root)) return path;
+    final parts = path.substring(root.length).split('/')
+      ..removeWhere((e) => e.isEmpty);
+    if (parts.length <= 2) return '内部存储 › ${parts.join('/')}';
+    return '内部存储 › … › ${parts.sublist(parts.length - 2).join('/')}';
   }
 
   Widget _sectionTitle(BuildContext context, String text) {

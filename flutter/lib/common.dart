@@ -245,6 +245,17 @@ class ColorThemeExtension extends ThemeExtension<ColorThemeExtension> {
   }
 }
 
+// Light pages draw edge to edge: no grey scrim behind the status bar, dark
+// status icons, and a navigation bar that matches the page background.
+const SystemUiOverlayStyle kNeoLightSystemUi = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.dark,
+  statusBarBrightness: Brightness.light,
+  systemNavigationBarColor: Color(0xFFFFFFFF),
+  systemNavigationBarIconBrightness: Brightness.dark,
+  systemNavigationBarDividerColor: Colors.transparent,
+);
+
 class MyTheme {
   MyTheme._();
 
@@ -345,12 +356,12 @@ class MyTheme {
 
     return (isDesktop || isWebDesktop)
         ? EdgeInsets.fromLTRB(p, 0, p, (p - 4))
-        : EdgeInsets.fromLTRB(p, 0, (p - mobileTextButtonPaddingLR), (p / 2));
+        : EdgeInsets.fromLTRB(p, 0, p, p);
   }
 
   static EdgeInsets dialogButtonPadding = (isDesktop || isWebDesktop)
       ? EdgeInsets.only(left: dialogPadding)
-      : EdgeInsets.only(left: dialogPadding / 3);
+      : EdgeInsets.only(left: 10);
 
   static ScrollbarThemeData scrollbarTheme = ScrollbarThemeData(
     thickness: MaterialStateProperty.all(6),
@@ -390,6 +401,7 @@ class MyTheme {
       foregroundColor: Color(0xFF000000),
       elevation: 0,
       shadowColor: Colors.transparent,
+      systemOverlayStyle: kNeoLightSystemUi,
     ),
     dialogTheme: DialogTheme(
       elevation: 0,
@@ -1376,9 +1388,32 @@ Widget msgboxIcon(String type) {
   return Offstage();
 }
 
+/// Turns raw socket errors from a LAN direct connection into a sentence a
+/// user can act on; returns null for anything it does not recognise.
+String? neoFriendlyConnectError(String text) {
+  final m = RegExp(r'^Failed to connect to ([^:\s]+(?::\d+)?)').firstMatch(text);
+  if (m == null) return null;
+  final target = m.group(1);
+  final lower = text.toLowerCase();
+  String? reason;
+  if (lower.contains('no route to host') ||
+      lower.contains('host is unreachable') ||
+      lower.contains('network is unreachable')) {
+    reason = '找不到这台电脑，它可能已关机、休眠，或不在同一个局域网。';
+  } else if (lower.contains('connection refused')) {
+    reason = '电脑开着，但没有开放连接端口。请在电脑端打开「允许远程控制」。';
+  } else if (lower.contains('timed out') || lower.contains('timeout')) {
+    reason = '连接超时，电脑没有回应。请确认它已开机并连在同一个 Wi-Fi。';
+  }
+  if (reason == null) return null;
+  return '无法连接 $target\n$reason';
+}
+
 // title should be null
 Widget msgboxContent(String type, String title, String text) {
   String translateText(String text) {
+    final friendly = neoFriendlyConnectError(text);
+    if (friendly != null) return friendly;
     if (text.indexOf('Failed') == 0 && text.indexOf(': ') > 0) {
       List<String> words = text.split(': ');
       for (var i = 0; i < words.length; ++i) {
@@ -3073,8 +3108,22 @@ Widget dialogButton(String text,
             );
     }
   } else {
+    // HyperOS-style pills on mobile: grey for dismiss actions, accent for the
+    // main action, so a dialog reads like the rest of NeoDesk's sheets.
+    final secondary = isOutline ||
+        const {'Cancel', 'Close', 'No', 'Later', 'Not now'}.contains(text);
     return TextButton(
       onPressed: onPressed,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(96, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        backgroundColor:
+            secondary ? const Color(0xFFF2F3F5) : MyTheme.accent,
+        foregroundColor: secondary ? const Color(0xFF000000) : Colors.white,
+        disabledBackgroundColor: const Color(0xFFF2F3F5),
+        shape: const StadiumBorder(),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      ).merge(buttonStyle),
       child: Text(
         translate(text),
         style: style,

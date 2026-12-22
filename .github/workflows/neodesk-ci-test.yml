@@ -83,7 +83,8 @@ jobs:
             test/landesk_touch_test.dart \
             test/lan_desktop_host_test.dart \
             test/neo_file_transfer_test.dart \
-            test/neo_ui_polish_test.dart
+            test/neo_ui_polish_test.dart \
+            test/neo_connect_error_test.dart
 
       - name: Run NeoDesk unit tests
         working-directory: flutter
@@ -95,4 +96,5 @@ jobs:
             test/landesk_touch_test.dart \
             test/lan_desktop_host_test.dart \
             test/neo_file_transfer_test.dart \
-            test/neo_ui_polish_test.dart
+            test/neo_ui_polish_test.dart \
+            test/neo_connect_error_test.dart

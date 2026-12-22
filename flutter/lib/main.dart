@@ -213,6 +213,7 @@ void runMobileApp() async {
   draggablePositions.load();
   await Future.wait([gFFI.abModel.loadCache(), gFFI.groupModel.loadCache()]);
   gFFI.userModel.refreshCurrentUser();
+  if (isAndroid) SystemChrome.setSystemUIOverlayStyle(kNeoLightSystemUi);
   runApp(App());
   await initUniLinks();
 }

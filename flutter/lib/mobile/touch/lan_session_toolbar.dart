@@ -373,6 +373,47 @@ class _SessionMoreSheet extends StatefulWidget {
 }
 
 class _SessionMoreSheetState extends State<_SessionMoreSheet> {
+  Widget _switchRow({
+    required String title,
+    String? subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: NeoGlassColors.primaryText(context),
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: NeoGlassColors.mutedText(context),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          NeoSwitch(value: value, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
+
   late bool _touchMode = widget.isTouchMode;
 
   Widget _tile({
@@ -547,53 +588,20 @@ class _SessionMoreSheetState extends State<_SessionMoreSheet> {
             onChanged: (v) => setState(() => s.scrollSpeed = v),
           ),
           const SizedBox(height: 8),
-          SwitchListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              '自然滚动',
-              style: TextStyle(
-                fontSize: 14,
-                color: NeoGlassColors.primaryText(context),
-              ),
-            ),
+          _switchRow(
+            title: '自然滚动',
             value: s.naturalScroll,
-            activeColor: NeoGlassColors.accent,
             onChanged: (v) => setState(() => s.naturalScroll = v),
           ),
-          SwitchListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              '震动反馈',
-              style: TextStyle(
-                fontSize: 14,
-                color: NeoGlassColors.primaryText(context),
-              ),
-            ),
+          _switchRow(
+            title: '震动反馈',
             value: s.hapticsEnabled,
-            activeColor: NeoGlassColors.accent,
             onChanged: (v) => setState(() => s.hapticsEnabled = v),
           ),
-          SwitchListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              '直触防遮挡',
-              style: TextStyle(
-                fontSize: 14,
-                color: NeoGlassColors.primaryText(context),
-              ),
-            ),
-            subtitle: Text(
-              '直触时点击位置略微上移，方便点选小图标和表格',
-              style: TextStyle(
-                fontSize: 12,
-                color: NeoGlassColors.mutedText(context),
-              ),
-            ),
+          _switchRow(
+            title: '直触防遮挡',
+            subtitle: '直触时点击位置略微上移，方便点选小图标和表格',
             value: s.directTouchFingerOffset,
-            activeColor: NeoGlassColors.accent,
             onChanged: (v) => setState(() => s.directTouchFingerOffset = v),
           ),
         ],
