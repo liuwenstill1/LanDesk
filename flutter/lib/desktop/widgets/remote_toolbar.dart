@@ -21,6 +21,7 @@ import '../../common.dart';
 import '../../models/model.dart';
 import '../../models/platform_model.dart';
 import '../../common/shared_state.dart';
+import '../../common/neo_glass_theme.dart';
 import './popup_menu.dart';
 import './kb_layout_type_chooser.dart';
 import 'package:flutter_hbb/utils/scale.dart';
@@ -339,7 +340,6 @@ class _ToolbarTheme {
   static const double buttonSize = 32;
   static const double buttonHMargin = 2;
   static const double buttonVMargin = 6;
-  static const double iconRadius = 8;
   static const double elevation = 3;
 
   static double dividerSpaceToAction = isWindows ? 8 : 14;
@@ -384,6 +384,30 @@ class _ToolbarTheme {
       ),
       child: child,
     );
+  }
+}
+
+// NeoDesk v9 look: white pill bar with round, lightly tinted buttons.
+// Buttons with a custom icon widget keep the solid fill, because those icons
+// (monitor layouts) are drawn white.
+class _NeoToolbarLook {
+  static bool _blue(Color c) =>
+      c == _ToolbarTheme.blueColor || c == _ToolbarTheme.hoverBlueColor;
+  static bool _red(Color c) =>
+      c == _ToolbarTheme.redColor || c == _ToolbarTheme.hoverRedColor;
+
+  static Color fg(Color c) => _blue(c)
+      ? NeoGlassColors.accent
+      : _red(c)
+          ? NeoGlassColors.danger
+          : const Color(0xFF333333);
+
+  static Color bg(Color c, bool hover) {
+    if (_red(c)) return hover ? NeoGlassColors.dangerBg : Colors.transparent;
+    if (_blue(c)) {
+      return hover ? NeoGlassColors.accentSoft : Colors.transparent;
+    }
+    return hover ? const Color(0xFFF0F1F4) : Colors.transparent;
   }
 }
 
@@ -857,7 +881,8 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
     }
     if (!isWeb) toolbarItems.add(_RecordMenu());
     toolbarItems.add(_CloseMenu(id: widget.id, ffi: widget.ffi));
-    final toolbarBorderRadius = BorderRadius.all(Radius.circular(4.0));
+    final toolbarBorderRadius = BorderRadius.all(Radius.circular(
+        _ToolbarTheme.buttonSize / 2 + _ToolbarTheme.buttonVMargin));
     // innerAxis: how the toolbar icons themselves flow.
     // outerAxis: how the toolbar block and the handle stack against each other
     // (perpendicular to the dock edge, so the handle hangs off the interior face).
@@ -3066,7 +3091,8 @@ class _IconMenuButtonState extends State<_IconMenuButton> {
     final icon = widget.icon ??
         SvgPicture.asset(
           widget.assetName!,
-          colorFilter: ColorFilter.mode(Colors.white, BlendMode.srcIn),
+          colorFilter: ColorFilter.mode(
+              _NeoToolbarLook.fg(widget.color), BlendMode.srcIn),
           width: _ToolbarTheme.buttonSize,
           height: _ToolbarTheme.buttonSize,
         );
@@ -3089,8 +3115,10 @@ class _IconMenuButtonState extends State<_IconMenuButton> {
                 child: Ink(
                     decoration: BoxDecoration(
                       borderRadius:
-                          BorderRadius.circular(_ToolbarTheme.iconRadius),
-                      color: hover ? widget.hoverColor : widget.color,
+                          BorderRadius.circular(_ToolbarTheme.buttonSize / 2),
+                      color: widget.icon != null
+                          ? (hover ? widget.hoverColor : widget.color)
+                          : _NeoToolbarLook.bg(widget.color, hover),
                     ),
                     child: icon)),
           )),
@@ -3151,7 +3179,8 @@ class _IconSubmenuButtonState extends State<_IconSubmenuButton> {
     final icon = widget.icon ??
         SvgPicture.asset(
           widget.svg!,
-          colorFilter: ColorFilter.mode(Colors.white, BlendMode.srcIn),
+          colorFilter: ColorFilter.mode(
+              _NeoToolbarLook.fg(widget.color), BlendMode.srcIn),
           width: _ToolbarTheme.buttonSize,
           height: _ToolbarTheme.buttonSize,
         );
@@ -3171,9 +3200,11 @@ class _IconSubmenuButtonState extends State<_IconSubmenuButton> {
                     type: MaterialType.transparency,
                     child: Ink(
                         decoration: BoxDecoration(
-                          borderRadius:
-                              BorderRadius.circular(_ToolbarTheme.iconRadius),
-                          color: hover ? widget.hoverColor : widget.color,
+                          borderRadius: BorderRadius.circular(
+                              _ToolbarTheme.buttonSize / 2),
+                          color: widget.icon != null
+                              ? (hover ? widget.hoverColor : widget.color)
+                              : _NeoToolbarLook.bg(widget.color, hover),
                         ),
                         child: icon))),
             menuChildren: widget

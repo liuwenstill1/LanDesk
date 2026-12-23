@@ -43,7 +43,7 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
   final tabController =
       Get.put(DesktopTabController(tabType: DesktopTabType.remoteScreen));
   final contentKey = UniqueKey();
-  static const IconData selectedIcon = Icons.desktop_windows_sharp;
+  static const IconData selectedIcon = Icons.desktop_windows_rounded;
   static const IconData unselectedIcon = Icons.desktop_windows_outlined;
 
   String? peerId;

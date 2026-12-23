@@ -2838,17 +2838,9 @@ Widget _OptionCheckBox(
           : null,
       child: Obx(
         () => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           child: Row(
             children: [
-              Checkbox(
-                value: ref.value,
-                activeColor: NeoGlassColors.accent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                onChanged: enabled && !isOptFixed ? onChanged : null,
-              ).marginOnly(right: 4),
               Offstage(
                 offstage: !ref.value || checkedIcon == null,
                 child: checkedIcon?.marginOnly(right: 5),
@@ -2877,6 +2869,10 @@ Widget _OptionCheckBox(
                 trailing,
                 const Spacer(),
               ],
+              NeoSwitch(
+                value: ref.value,
+                onChanged: enabled && !isOptFixed ? onChanged : null,
+              ).marginOnly(left: 8),
             ],
           ),
         ),
@@ -3111,8 +3107,7 @@ Widget _Button(String label, Function() onPressed,
   final defaultStyle = ElevatedButton.styleFrom(
     elevation: 0,
     shadowColor: Colors.transparent,
-    backgroundColor:
-        isDanger ? NeoGlassColors.dangerBg : NeoGlassColors.accent,
+    backgroundColor: isDanger ? NeoGlassColors.wellTop : NeoGlassColors.accent,
     foregroundColor: isDanger ? NeoGlassColors.danger : Colors.white,
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
     shape: RoundedRectangleBorder(
@@ -3193,14 +3188,24 @@ Widget _lock(
               width: _kCardFixedWidth,
               child: Card(
                 child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    elevation: 0,
+                    shadowColor: Colors.transparent,
+                    backgroundColor: NeoGlassColors.accentSoft,
+                    foregroundColor: NeoGlassColors.accent,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                    textStyle: const TextStyle(
+                        fontSize: 13.5, fontWeight: FontWeight.w600),
+                  ),
                   child: SizedBox(
                       height: 25,
                       child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             const Icon(
-                              Icons.security_sharp,
-                              size: 20,
+                              Icons.lock_outline_rounded,
+                              size: 18,
                             ),
                             Text(translate(label)).marginOnly(left: 5),
                           ]).marginSymmetric(vertical: 2)),

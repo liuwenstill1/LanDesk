@@ -602,7 +602,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                       child: SvgPicture.asset(
                         "assets/arrow.svg",
                         colorFilter:
-                            svgColor(Theme.of(context).tabBarTheme.labelColor),
+                            svgColor(NeoGlassColors.inkSecondary),
                       ),
                     ),
                     color: wellColor,
@@ -619,7 +619,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                       child: SvgPicture.asset(
                         "assets/arrow.svg",
                         colorFilter:
-                            svgColor(Theme.of(context).tabBarTheme.labelColor),
+                            svgColor(NeoGlassColors.inkSecondary),
                       ),
                     ),
                     color: wellColor,
@@ -687,7 +687,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                       child: SvgPicture.asset(
                         "assets/search.svg",
                         colorFilter:
-                            svgColor(Theme.of(context).tabBarTheme.labelColor),
+                            svgColor(NeoGlassColors.inkSecondary),
                       ),
                       color: wellColor,
                       hoverColor: Theme.of(context).hoverColor,
@@ -698,7 +698,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                       child: SvgPicture.asset(
                         "assets/close.svg",
                         colorFilter:
-                            svgColor(Theme.of(context).tabBarTheme.labelColor),
+                            svgColor(NeoGlassColors.inkSecondary),
                       ),
                       color: Theme.of(context).disabledColor,
                       hoverColor: Theme.of(context).hoverColor,
@@ -713,7 +713,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                       child: SvgPicture.asset(
                         "assets/close.svg",
                         colorFilter:
-                            svgColor(Theme.of(context).tabBarTheme.labelColor),
+                            svgColor(NeoGlassColors.inkSecondary),
                       ),
                       color: wellColor,
                       hoverColor: Theme.of(context).hoverColor,
@@ -731,7 +731,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                 child: SvgPicture.asset(
                   "assets/refresh.svg",
                   colorFilter:
-                      svgColor(Theme.of(context).tabBarTheme.labelColor),
+                      svgColor(NeoGlassColors.inkSecondary),
                 ),
                 color: wellColor,
                 hoverColor: Theme.of(context).hoverColor,
@@ -757,7 +757,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                       child: SvgPicture.asset(
                         "assets/home.svg",
                         colorFilter:
-                            svgColor(Theme.of(context).tabBarTheme.labelColor),
+                            svgColor(NeoGlassColors.inkSecondary),
                       ),
                       color: wellColor,
                       hoverColor: Theme.of(context).hoverColor,
@@ -843,7 +843,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                       child: SvgPicture.asset(
                         "assets/folder_new.svg",
                         colorFilter:
-                            svgColor(Theme.of(context).tabBarTheme.labelColor),
+                            svgColor(NeoGlassColors.inkSecondary),
                       ),
                       color: wellColor,
                       hoverColor: Theme.of(context).hoverColor,
@@ -943,6 +943,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                       ? Icons.upload_rounded
                       : Icons.download_rounded,
                   compact: true,
+                  primary: valid,
                   onPressed: valid ? _sendCurrentSelection : null,
                 );
               }),
@@ -1010,7 +1011,7 @@ class _FileManagerViewState extends State<FileManagerView> {
         ),
         child: SvgPicture.asset(
           "assets/dots.svg",
-          colorFilter: svgColor(Theme.of(context).tabBarTheme.labelColor),
+          colorFilter: svgColor(NeoGlassColors.inkSecondary),
         ),
         color: Theme.of(context).brightness == Brightness.dark
             ? const Color(0xFF1E2432)
@@ -1650,7 +1651,8 @@ class _FileManagerViewState extends State<FileManagerView> {
                     },
                     child: BreadCrumb(
                       items: items,
-                      divider: const Icon(Icons.keyboard_arrow_right_rounded),
+                      divider: const Icon(Icons.keyboard_arrow_right_rounded,
+                          size: 16, color: NeoGlassColors.inkMuted),
                       overflow: ScrollableOverflow(
                         controller: _breadCrumbScroller,
                       ),
@@ -1767,7 +1769,9 @@ class _FileManagerViewState extends State<FileManagerView> {
         list.asMap().entries.map(
               (e) => BreadCrumbItem(
                 content: TextButton(
-                  child: Text(e.value),
+                  child: Text(e.value,
+                      style: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w500)),
                   style: ButtonStyle(
                     minimumSize: MaterialStateProperty.all(
                       Size(0, 0),
@@ -1807,7 +1811,7 @@ class _FileManagerViewState extends State<FileManagerView> {
           _locationStatus.value == LocationStatus.pathLocation
               ? "assets/folder.svg"
               : "assets/search.svg",
-          colorFilter: svgColor(Theme.of(context).tabBarTheme.labelColor),
+          colorFilter: svgColor(NeoGlassColors.inkSecondary),
         ),
         Expanded(
           child: TextField(
