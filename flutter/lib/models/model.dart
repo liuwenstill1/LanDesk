@@ -1195,7 +1195,7 @@ class FfiModel with ChangeNotifier {
     dialogManager.show(
       (setState, close, context) => CustomAlertDialog(
           title: null,
-          content: SelectionArea(child: msgboxContent(type, title, text)),
+          content: SelectionArea(child: msgboxContent(type, 'Connected', text)),
           actions: [
             dialogButton("Cancel", onPressed: onClose, isOutline: true)
           ],
