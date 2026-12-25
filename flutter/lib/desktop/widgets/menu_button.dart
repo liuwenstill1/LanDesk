@@ -27,7 +27,7 @@ class MenuButton extends StatefulWidget {
 
 class _MenuButtonState extends State<MenuButton> {
   bool _isHover = false;
-  final double _borderRadius = 8.0;
+  final double _borderRadius = 10.0;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +54,14 @@ class _MenuButtonState extends State<MenuButton> {
               splashColor: widget.splashColor,
               enableFeedback: widget.enableFeedback,
               onTap: widget.onPressed,
-              child: widget.child,
+              child: SizedBox(
+                width: 30,
+                height: 30,
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: FittedBox(child: widget.child),
+                ),
+              ),
             ),
           ),
         ),

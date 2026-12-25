@@ -394,6 +394,9 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
                     decoration: InputDecoration(
                       isDense: true,
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
                       hintText: defaultLabel,
                       hintStyle: TextStyle(fontSize: 13, color: muted),
                       contentPadding: const EdgeInsets.symmetric(vertical: 9),
@@ -610,6 +613,9 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
                             decoration: InputDecoration(
                               isDense: true,
                               border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
                               hintText: '192.168.10.0/24',
                               hintStyle: TextStyle(
                                 fontSize: 13,
@@ -841,6 +847,9 @@ class _LanDesktopControllerPanelState extends State<LanDesktopControllerPanel> {
                       decoration: InputDecoration(
                         isDense: true,
                         border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        filled: false,
                         hintText: '输入局域网 IP 直连，例如 192.168.31.10',
                         hintStyle: TextStyle(
                           fontSize: 12.5,

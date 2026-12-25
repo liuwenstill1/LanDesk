@@ -3794,17 +3794,14 @@ class ComboBox extends StatelessWidget {
     current = keys[index];
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(
-          color: enabled
-              ? MyTheme.color(context).border2 ?? MyTheme.border
-              : MyTheme.border,
-        ),
-        borderRadius:
-            BorderRadius.circular(8), //border raiuds of dropdown button
+        color: const Color(0xFFF2F3F5),
+        borderRadius: BorderRadius.circular(12),
       ),
       height: 42, // should be the height of a TextField
       child: Obx(() => DropdownButton<String>(
             isExpanded: true,
+            borderRadius: BorderRadius.circular(14),
+            dropdownColor: Colors.white,
             value: ref.value,
             elevation: 16,
             underline: Container(),

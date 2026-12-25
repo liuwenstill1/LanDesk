@@ -388,6 +388,9 @@ class _LanDesktopHostPanelState extends State<LanDesktopHostPanel> {
                     decoration: InputDecoration(
                       isDense: true,
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
                       hintText: '例如：书房主机、公司电脑',
                       hintStyle: TextStyle(fontSize: 13, color: muted),
                       contentPadding: const EdgeInsets.symmetric(vertical: 9),

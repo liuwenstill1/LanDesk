@@ -1580,8 +1580,10 @@ class _FileManagerViewState extends State<FileManagerView> {
   }
 
   Widget headerItemFunc(double? width, SortBy sortBy, String name) {
-    final headerTextStyle =
-        Theme.of(context).dataTableTheme.headingTextStyle ?? TextStyle();
+    final headerTextStyle = const TextStyle(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w500,
+        color: NeoGlassColors.inkMuted);
     return ObxValue<Rx<bool?>>(
         (ascending) => InkWell(
               onTap: () {
@@ -1610,6 +1612,8 @@ class _FileManagerViewState extends State<FileManagerView> {
                             ascending.value!
                                 ? Icons.keyboard_arrow_up_rounded
                                 : Icons.keyboard_arrow_down_rounded,
+                            size: 16,
+                            color: NeoGlassColors.inkMuted,
                           )
                         : SizedBox()
                   ],
@@ -1818,6 +1822,9 @@ class _FileManagerViewState extends State<FileManagerView> {
             focusNode: _locationNode,
             decoration: InputDecoration(
               border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              filled: false,
               isDense: true,
               prefix: Padding(
                 padding: EdgeInsets.only(left: 4.0),
