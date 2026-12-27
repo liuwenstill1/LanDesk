@@ -1437,7 +1437,9 @@ class _NeoDeviceCardState extends State<NeoDeviceCard> {
                               child: Material(
                                 color: isDark
                                     ? const Color(0xFF1F2532)
-                                    : NeoGlassColors.wellTop,
+                                    : (_hovered
+                                        ? Colors.white
+                                        : NeoGlassColors.wellTop),
                                 shape: const CircleBorder(),
                                 clipBehavior: Clip.antiAlias,
                                 child: InkWell(

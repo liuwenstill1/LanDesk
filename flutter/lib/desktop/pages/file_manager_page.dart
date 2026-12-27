@@ -51,6 +51,8 @@ enum MouseFocusScope {
   none
 }
 
+const Color _kNeoFmIconColor = Color(0xFF888888);
+
 class FileManagerPage extends StatefulWidget {
   FileManagerPage(
       {Key? key,
@@ -602,7 +604,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                       child: SvgPicture.asset(
                         "assets/arrow.svg",
                         colorFilter:
-                            svgColor(NeoGlassColors.inkSecondary),
+                            svgColor(_kNeoFmIconColor),
                       ),
                     ),
                     color: wellColor,
@@ -619,7 +621,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                       child: SvgPicture.asset(
                         "assets/arrow.svg",
                         colorFilter:
-                            svgColor(NeoGlassColors.inkSecondary),
+                            svgColor(_kNeoFmIconColor),
                       ),
                     ),
                     color: wellColor,
@@ -687,7 +689,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                       child: SvgPicture.asset(
                         "assets/search.svg",
                         colorFilter:
-                            svgColor(NeoGlassColors.inkSecondary),
+                            svgColor(_kNeoFmIconColor),
                       ),
                       color: wellColor,
                       hoverColor: Theme.of(context).hoverColor,
@@ -698,7 +700,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                       child: SvgPicture.asset(
                         "assets/close.svg",
                         colorFilter:
-                            svgColor(NeoGlassColors.inkSecondary),
+                            svgColor(_kNeoFmIconColor),
                       ),
                       color: Theme.of(context).disabledColor,
                       hoverColor: Theme.of(context).hoverColor,
@@ -713,7 +715,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                       child: SvgPicture.asset(
                         "assets/close.svg",
                         colorFilter:
-                            svgColor(NeoGlassColors.inkSecondary),
+                            svgColor(_kNeoFmIconColor),
                       ),
                       color: wellColor,
                       hoverColor: Theme.of(context).hoverColor,
@@ -731,7 +733,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                 child: SvgPicture.asset(
                   "assets/refresh.svg",
                   colorFilter:
-                      svgColor(NeoGlassColors.inkSecondary),
+                      svgColor(_kNeoFmIconColor),
                 ),
                 color: wellColor,
                 hoverColor: Theme.of(context).hoverColor,
@@ -757,7 +759,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                       child: SvgPicture.asset(
                         "assets/home.svg",
                         colorFilter:
-                            svgColor(NeoGlassColors.inkSecondary),
+                            svgColor(_kNeoFmIconColor),
                       ),
                       color: wellColor,
                       hoverColor: Theme.of(context).hoverColor,
@@ -843,7 +845,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                       child: SvgPicture.asset(
                         "assets/folder_new.svg",
                         colorFilter:
-                            svgColor(NeoGlassColors.inkSecondary),
+                            svgColor(_kNeoFmIconColor),
                       ),
                       color: wellColor,
                       hoverColor: Theme.of(context).hoverColor,
@@ -1011,7 +1013,7 @@ class _FileManagerViewState extends State<FileManagerView> {
         ),
         child: SvgPicture.asset(
           "assets/dots.svg",
-          colorFilter: svgColor(NeoGlassColors.inkSecondary),
+          colorFilter: svgColor(_kNeoFmIconColor),
         ),
         color: Theme.of(context).brightness == Brightness.dark
             ? const Color(0xFF1E2432)
@@ -1815,7 +1817,7 @@ class _FileManagerViewState extends State<FileManagerView> {
           _locationStatus.value == LocationStatus.pathLocation
               ? "assets/folder.svg"
               : "assets/search.svg",
-          colorFilter: svgColor(NeoGlassColors.inkSecondary),
+          colorFilter: svgColor(_kNeoFmIconColor),
         ),
         Expanded(
           child: TextField(

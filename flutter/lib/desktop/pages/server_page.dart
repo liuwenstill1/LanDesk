@@ -375,12 +375,7 @@ Widget buildConnectionCard(Client client) {
                 client.disconnected
             ? Offstage()
             : _PrivilegeBoard(client: client),
-        Expanded(
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: _CmControlPanel(client: client),
-          ),
-        )
+        _CmControlPanel(client: client).marginOnly(top: 8),
       ],
     ).paddingSymmetric(vertical: 4.0, horizontal: 8.0),
   );
@@ -1040,6 +1035,13 @@ class _CmControlPanel extends StatelessWidget {
         ),
         Row(
           children: [
+            Expanded(
+              child: buildButton(context,
+                  color: NeoGlassColors.wellTop,
+                  onClick: () => windowManager.minimize(),
+                  text: '收起',
+                  textColor: NeoGlassColors.inkPrimary),
+            ),
             Expanded(
               child: buildButton(context,
                   color: NeoGlassColors.danger,
