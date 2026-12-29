@@ -711,6 +711,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   void initState() {
     super.initState();
     neoApplyDefaultViewStyleOnce();
+    neoEnableUnicodeInputOnce();
     _updateTimer = periodic_immediate(const Duration(seconds: 1), () async {
       await gFFI.serverModel.fetchID();
       final error = await bind.mainGetError();
@@ -1146,5 +1147,17 @@ void neoApplyDefaultViewStyleOnce() {
   if (bind.mainGetLocalOption(key: flag) == 'Y') return;
   bind.mainSetUserDefaultOption(
       key: kOptionViewStyle, value: kRemoteViewStyleAdaptive);
+  bind.mainSetLocalOption(key: flag, value: 'Y');
+}
+
+// Text typed on a phone reaches this PC as injected Unicode key packets. When
+// this PC is itself controlling another machine, the outgoing session drops
+// those packets unless Unicode input is enabled, so nested sessions lose all
+// typed text. Turn it on once; the user can still switch it off in settings.
+void neoEnableUnicodeInputOnce() {
+  if (!isWindows) return;
+  const flag = 'neodesk-unicode-input-v1';
+  if (bind.mainGetLocalOption(key: flag) == 'Y') return;
+  bind.mainSetLocalOption(key: kOptionAllowUnicodeInput, value: 'Y');
   bind.mainSetLocalOption(key: flag, value: 'Y');
 }
