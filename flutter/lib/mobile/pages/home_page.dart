@@ -83,7 +83,11 @@ class HomePageState extends State<HomePage> {
                 bottom: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(22, 8, 16, 0),
-                  child: Row(
+                  // Fixed height so tabs without action buttons keep the
+                  // title at the same position as the device tab.
+                  child: SizedBox(
+                    height: 48,
+                    child: Row(
                     children: [
                       appTitle(currentPage),
                       const Spacer(),
@@ -96,6 +100,7 @@ class HomePageState extends State<HomePage> {
                         ),
                       ),
                     ],
+                  ),
                   ),
                 ),
               ),
