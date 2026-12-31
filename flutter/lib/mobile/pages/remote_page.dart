@@ -17,6 +17,7 @@ import 'package:provider/provider.dart';
 import '../../common.dart';
 import '../../common/widgets/overlay.dart';
 import '../../common/widgets/dialog.dart';
+import '../../common/widgets/neo_connect_steps.dart';
 import '../../common/widgets/remote_input.dart';
 import '../../models/input_model.dart';
 import '../../models/model.dart';
@@ -142,8 +143,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
-      gFFI.dialogManager
-          .showLoading(translate('Connecting...'), onCancel: closeConnection);
+      showNeoConnectingDialog(gFFI.dialogManager, widget.id);
     });
     WakelockManager.enable(_uniqueKey);
     _physicalFocusNode.requestFocus();
@@ -1680,4 +1680,17 @@ class FABLocation extends FloatingActionButtonLocation {
     final offset = location.getOffset(scaffoldGeometry);
     return Offset(offset.dx + offsetX, offset.dy + offsetY);
   }
+}
+
+void showNeoConnectingDialog(OverlayDialogManager dialogManager, String target) {
+  cancel() {
+    dialogManager.dismissAll();
+    closeConnection();
+  }
+
+  dialogManager.show((setState, close, context) => CustomAlertDialog(
+        content: NeoConnectSteps(current: 0, target: target),
+        actions: [dialogButton('Cancel', onPressed: cancel, isOutline: true)],
+        onCancel: cancel,
+      ));
 }

@@ -44,6 +44,7 @@ import '../common/widgets/dialog.dart';
 import 'input_model.dart';
 import 'platform_model.dart';
 import 'package:flutter_hbb/utils/scale.dart';
+import 'package:flutter_hbb/common/widgets/neo_connect_steps.dart';
 
 import 'package:flutter_hbb/generated_bridge.dart'
     if (dart.library.html) 'package:flutter_hbb/web/bridge.dart';
@@ -1195,7 +1196,7 @@ class FfiModel with ChangeNotifier {
     dialogManager.show(
       (setState, close, context) => CustomAlertDialog(
           title: null,
-          content: SelectionArea(child: msgboxContent(type, 'Connected', text)),
+          content: NeoConnectSteps(current: 2, note: translate(text)),
           actions: [
             dialogButton("Cancel", onPressed: onClose, isOutline: true)
           ],

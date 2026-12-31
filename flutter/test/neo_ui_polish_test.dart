@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_hbb/common/neo_glass_theme.dart';
+import 'package:flutter_hbb/common/widgets/neo_connect_steps.dart';
 import 'package:flutter_hbb/desktop/lan/lan_desktop_host_panel.dart';
 import 'package:flutter_hbb/mobile/lan/lan_host.dart';
 import 'package:flutter_hbb/mobile/touch/lan_session_toolbar.dart';
@@ -258,6 +259,16 @@ void main() {
       expect(formatSessionDelayLabel('14ms', '60'), '14ms');
       expect(formatSessionDelayLabel('99', '0'), '0 ms');
       expect(formatSessionDelayLabel('99', '0 0'), '0 ms');
+    });
+    testWidgets('NeoConnectSteps marks finished steps and spins the current one',
+        (tester) async {
+      await tester.pumpWidget(const MaterialApp(
+          home: Scaffold(
+              body: NeoConnectSteps(current: 2, target: '192.168.31.10'))));
+      expect(find.text('打开远程画面'), findsOneWidget);
+      expect(find.text('192.168.31.10'), findsOneWidget);
+      expect(find.byIcon(Icons.check_rounded), findsNWidgets(2));
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
   });
 }
